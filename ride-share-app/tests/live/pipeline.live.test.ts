@@ -11,7 +11,7 @@ import { CITY, parserCities } from "./catalog";
 
 vi.mock("server-only", () => ({}));
 beforeAll(() => {
-  if (!getOpenAIConfig()) throw new Error("AJDE_OPENAI_API_KEY is required for this opt-in live check.");
+  if (!getOpenAIConfig()) throw new Error("Set AJDE_OPENAI_API_KEY or OPENAI_API_KEY for this opt-in live check.");
 });
 afterEach(() => vi.restoreAllMocks());
 

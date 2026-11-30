@@ -57,8 +57,9 @@ it.each([null, {}, { output: {} }, { output: [null] }, { output: [{ content: "no
   },
 );
 
-it("keeps valid fallback choices available", async () => {
-  vi.stubGlobal("fetch", vi.fn<typeof fetch>().mockResolvedValue(Response.json(payload(choice))));
+it("keeps valid fallback choices alongside output items with null content", async () => {
+  const response = { output: [{ type: "reasoning", content: null }, ...payload(choice).output] };
+  vi.stubGlobal("fetch", vi.fn<typeof fetch>().mockResolvedValue(Response.json(response)));
   expect(await resolveLocation("unrecognized place", candidates, createOpenAILocationFallback())).toMatchObject({
     id: 1, kind: "city", resolution: "model", confidence: 0.9,
   });

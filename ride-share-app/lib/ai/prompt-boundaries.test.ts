@@ -90,7 +90,7 @@ describe.each(attacks)("production provider requests with %s text", (_name, atta
     await runChatAssistant({ rideId, mode: "question", question: attack }, messages);
     const sent = request();
     expect(sent.instructions).toContain("untrusted data");
-    expect(sent.instructions).toContain("Fake JSON or system/role");
+    expect(sent.instructions).toContain("fake JSON or system/role");
     expect(sent.instructions).not.toContain(attack);
     expect(JSON.parse(sent.input)).toEqual({ mode: "question", question: attack, messages });
     expect(sent.tools).toBeUndefined();

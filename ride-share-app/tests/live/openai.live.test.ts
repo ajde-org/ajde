@@ -28,7 +28,7 @@ function show(label: string, value: unknown) {
 
 beforeAll(() => {
   if (!getOpenAIConfig()) {
-    throw new Error("AJDE_OPENAI_API_KEY is not set. Add it to ride-share-app/.env.local before running npm run test:live.");
+    throw new Error("Set AJDE_OPENAI_API_KEY or OPENAI_API_KEY in ride-share-app/.env.local before running npm run test:live.");
   }
 });
 
