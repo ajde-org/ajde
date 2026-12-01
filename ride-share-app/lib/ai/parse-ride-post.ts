@@ -1,5 +1,6 @@
 import "server-only";
 import OpenAI from "openai";
+import { aiProviderFetch } from "./operation-context";
 import { getOpenAIConfig } from "./openai-config";
 import { UNTRUSTED_INPUT_RULES } from "./prompt-safety";
 import { zodTextFormat } from "openai/helpers/zod";
@@ -57,7 +58,7 @@ function openAIClient() {
   if (!config) {
     throw new RideParserError("OpenAI is not configured.", "missing_key");
   }
-  return new OpenAI(config);
+  return new OpenAI({ ...config, timeout: 20_000, maxRetries: 0, fetch: aiProviderFetch, logLevel: "off" });
 }
 
 function parserPrompt(context: Required<Pick<ParseRidePostContext, "now" | "timezone">>) {
@@ -295,6 +296,7 @@ export async function parseRidePost(
   try {
     const response = await openAIClient().responses.parse({
       model,
+      max_output_tokens: 4000,
       store: false,
       input: [
         { role: "system", content: parserPrompt({ now, timezone }) },

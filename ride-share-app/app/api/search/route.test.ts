@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { POST } from "./route";
 
 vi.mock("@/lib/supabase/server", () => ({ createClient: vi.fn() }));
+vi.mock("@/lib/ai/operation", async original => ({ ...await original<typeof import("@/lib/ai/operation")>(), runAiOperation: async (_options: unknown, work: () => Promise<unknown>) => work() }));
 
 afterEach(() => {
   vi.unstubAllEnvs();

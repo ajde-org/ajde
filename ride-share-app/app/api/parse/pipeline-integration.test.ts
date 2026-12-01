@@ -158,3 +158,4 @@ it("keeps hostile screenshot text verbatim but requires selection and cannot pub
   expect(JSON.stringify(parserRequest.input)).not.toContain(unselected);
   expect(JSON.stringify(service.model.mock.calls[2][0].input)).not.toContain(injection);
 });
+vi.mock("@/lib/ai/operation", async original => ({ ...await original<typeof import("@/lib/ai/operation")>(), runAiOperation: async (_options: unknown, work: () => Promise<unknown>) => work() }));

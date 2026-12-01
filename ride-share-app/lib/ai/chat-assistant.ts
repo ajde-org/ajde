@@ -1,6 +1,7 @@
 import "server-only";
 import type { Locale } from "@/lib/i18n/config";
 import OpenAI from "openai";
+import { aiProviderFetch } from "./operation-context";
 import { getOpenAIConfig } from "./openai-config";
 import { UNTRUSTED_INPUT_RULES } from "./prompt-safety";
 import { zodTextFormat } from "openai/helpers/zod";
@@ -13,7 +14,7 @@ export class ChatAiError extends Error {
 export async function runChatAssistant(request: AiRequest, messages: TranscriptMessage[], signal?: AbortSignal, locale: Locale = "en") {
   const config = getOpenAIConfig();
   if (!config) throw new ChatAiError("missing_key");
-  const client = new OpenAI({ ...config, timeout: 30_000, maxRetries: 0 });
+  const client = new OpenAI({ ...config, timeout: 30_000, maxRetries: 0, fetch: aiProviderFetch, logLevel: "off" });
   try {
     const response = await client.responses.parse({
       model: process.env.OPENAI_CHAT_MODEL || process.env.OPENAI_MODEL || "gpt-5.4-mini",
@@ -42,7 +43,7 @@ Write all generated item text in ${locale === "mk" ? "Macedonian using Cyrillic"
   } catch (error) {
     if (error instanceof ChatAiError) throw error;
     if (error instanceof OpenAI.APIConnectionTimeoutError || (error instanceof Error && ["AbortError", "APIUserAbortError"].includes(error.name))) throw new ChatAiError("timeout");
-    if (error instanceof OpenAI.RateLimitError) throw new ChatAiError("rate_limit");
+    if (error instanceof OpenAI.RateLimitError) throw new ChatAiError("provider_rate_limit");
     throw new ChatAiError("provider");
   }
 }

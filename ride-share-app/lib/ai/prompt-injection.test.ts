@@ -324,7 +324,7 @@ describe("chat assistant", () => {
       question: request.question,
       messages: [{ id: "94000000-0000-4000-8000-000000000010", author: "Ana", created_at: "2026-09-21T12:00:00Z", body: injection }],
     });
-    expect(mocks.options).toHaveBeenCalledWith({ apiKey: "test-only", timeout: 30_000, maxRetries: 0 });
+    expect(mocks.options).toHaveBeenCalledWith({ apiKey: "test-only", timeout: 30_000, maxRetries: 0, fetch: expect.any(Function), logLevel: "off" });
     expect(input.model).toBe("chat-override");
     expect(input.store).toBe(false);
     expect(input.max_output_tokens).toBe(3000);
