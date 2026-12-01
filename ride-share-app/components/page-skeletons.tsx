@@ -49,18 +49,29 @@ export function RideFeedSkeleton() {
 
 export function RideDetailSkeleton() {
   return <SkeletonMain label="loading.ride" className="mx-auto max-w-5xl px-4 py-10 sm:px-6">
-    <Bone className="h-4 w-28" />
+    <div className="flex h-6 items-center"><Bone className="h-4 w-28" /></div>
     <div className="mt-5 grid gap-6 lg:grid-cols-[1fr_350px]">
-      <div className="surface-card p-6 sm:p-8">
-        <div className="flex justify-between"><Bone className="h-4 w-52" /><Bone className="h-6 w-20 rounded-full" /></div>
-        <Bone className="mt-4 h-9 w-2/3" />
-        <Bone className="mt-6 h-36 rounded-xl" />
-        <div className="mt-6 flex justify-between border-b border-slate-100 pb-6"><Bone className="h-10 w-32" /><Bone className="h-10 w-28" /></div>
-        <Bone className="mt-6 h-4 w-32" /><Bone className="mt-3 h-4 w-full" /><Bone className="mt-2 h-4 w-4/5" />
+      <div className="surface-card min-w-0 self-start overflow-hidden">
+        <div className="p-6 sm:p-8">
+          <div className="flex items-center justify-between gap-3"><Bone className="h-4 w-48 max-w-[65%]" /><Bone className="h-6 w-20 rounded-full" /></div>
+          <Bone className="mt-4 h-[30px] w-2/3 sm:h-9" />
+        </div>
+        <div className="space-y-4 px-6 pb-6 sm:px-8 sm:pb-8">
+          {["w-36", "w-44"].map(width => <div key={width} className="flex items-center gap-3"><Bone className="h-4 w-12" /><Bone className="size-3 rounded-full" /><Bone className={`h-5 ${width} max-w-[60%]`} /></div>)}
+        </div>
+        <div className="flex items-center justify-between gap-5 bg-slate-50 px-6 py-5 sm:px-8"><Bone className="h-8 w-32" /><Bone className="h-8 w-24" /></div>
+        <div className="space-y-6 p-6 sm:p-8">
+          <div><Bone className="h-4 w-24" /><div className="mt-2 flex gap-2"><Bone className="h-6 w-20 rounded-full" /><Bone className="h-6 w-24 rounded-full" /></div></div>
+          <div><Bone className="h-4 w-24" /><Bone className="mt-2 h-4 w-4/5" /></div>
+        </div>
       </div>
       <div className="space-y-5">
-        <div className="surface-card p-6"><div className="flex items-center gap-4"><Bone className="size-16 rounded-full" /><Bone className="h-4 w-24" /></div><Bone className="mt-5 h-6 w-40" /><Bone className="mt-2 h-4 w-32" /></div>
-        <div className="surface-card p-5"><Bone className="h-5 w-32" /><Bone className="mt-4 h-[52px] rounded-xl" /><Bone className="mt-4 h-24 rounded-xl" /><Bone className="mt-4 h-[52px] rounded-[.9rem]" /></div>
+        <div className="surface-card p-6">
+          <div className="flex items-center gap-4"><Bone className="size-16 shrink-0 rounded-full" /><div className="min-w-0 space-y-2"><Bone className="h-5 w-36 max-w-full" /><Bone className="h-4 w-28 max-w-full" /><Bone className="h-5 w-20 rounded-full" /></div></div>
+          <Bone className="mt-4 h-4 w-16" />
+          <div className="mt-4 border-t border-slate-100 pt-4"><Bone className="h-4 w-36" /><Bone className="mt-2 h-4 w-28" /><div className="mt-4 flex h-11 items-center"><Bone className="h-4 w-32" /></div></div>
+        </div>
+        <div className="surface-card p-5"><Bone className="h-6 w-32" /><Bone className="mt-4 h-4 w-24" /><Bone className="mt-1.5 h-24 rounded-xl" /><Bone className="mt-4 h-4 w-4/5" /><Bone className="mt-4 h-[52px] rounded-[.9rem]" /></div>
       </div>
     </div>
   </SkeletonMain>;
@@ -79,22 +90,53 @@ export function FormPageSkeleton({ width = "max-w-4xl", fields = 6, title, subti
   </SkeletonMain>;
 }
 
+export function OnboardingSkeleton() {
+  return <SkeletonMain label="loading.form" className="mx-auto max-w-5xl px-4 py-8 sm:px-6" bodyClassName="grid gap-8 lg:grid-cols-[0.7fr_1.3fr] lg:gap-14">
+    <div>
+      <Bone className="mt-4 h-9 w-64 max-w-full" />
+      <Bone className="mt-5 h-5 w-full max-w-md" /><Bone className="mt-2 h-5 w-4/5" />
+      <div className="mt-7 flex flex-wrap gap-4 lg:flex-col lg:gap-5">
+        {["w-24", "w-28"].map(width => <div key={width} className="flex items-center gap-3"><Bone className="size-7 rounded-full" /><Bone className={`h-4 ${width}`} /></div>)}
+      </div>
+      <div className="mt-8 hidden lg:block"><Bone className="h-4 w-full" /><Bone className="mt-2 h-4 w-4/5" /></div>
+    </div>
+    <div className="surface-card min-w-0 p-6 sm:p-8">
+      <Bone className="h-8 w-64 max-w-full" /><Bone className="mt-2 h-5 w-4/5" />
+      <div className="mt-7 space-y-6">
+        <div className="flex flex-col gap-4 rounded-2xl bg-slate-50 p-4 sm:flex-row sm:items-center">
+          <Bone className="size-20 shrink-0 rounded-full" /><div className="min-w-0 flex-1"><Bone className="h-5 w-24" /><Bone className="mt-2 h-4 w-4/5" /><Bone className="mt-3 h-11 w-32" /></div>
+        </div>
+        <div className="grid gap-4 sm:grid-cols-2"><FieldSkeleton /><FieldSkeleton /></div>
+        <FieldSkeleton /><FieldSkeleton />
+        <div><Bone className="h-5 w-24" /><Bone className="mt-2 h-24 rounded-xl" /></div>
+        <div className="border-t border-slate-100 pt-6"><Bone className="h-7 w-40" /><div className="mt-4 grid gap-4 sm:grid-cols-2">{[0, 1, 2, 3].map(field => <FieldSkeleton key={field} />)}</div></div>
+        <FieldSkeleton />
+        <Bone className="h-[52px] rounded-[.9rem]" />
+      </div>
+    </div>
+  </SkeletonMain>;
+}
+
 export function ProfileSkeleton() {
   return <SkeletonMain label="loading.profile" className="px-5 py-8 sm:py-12">
-    <div className="mx-auto max-w-xl">
+    <div className="mx-auto max-w-4xl">
       <div className="flex h-11 items-center"><Bone className="h-4 w-28" /></div>
-      <div className="surface-card mt-20">
-        <div className="px-6 pb-8 sm:px-8 sm:pb-10">
+      <div className="surface-card mt-16">
+        <div className="px-5 pb-5 sm:px-6 sm:pb-6">
           <div className="flex justify-center"><Bone className="-mt-14 size-28 rounded-full ring-[6px] ring-white sm:-mt-16 sm:size-32" /></div>
-          <Bone className="mx-auto mt-6 h-10 w-64 max-w-full" />
-          <Bone className="mx-auto mt-3 h-7 w-48 max-w-full" />
-          <div className="mt-8 grid grid-cols-1 gap-8 border-t border-slate-200 pt-8">
-            <div><Bone className="h-7 w-20" /><Bone className="mt-4 h-4 w-full" /><Bone className="mt-3 h-4 w-4/5" /><Bone className="mt-3 h-4 w-3/5" /></div>
-            <div className="rounded-2xl border border-slate-200 bg-slate-50 p-6"><Bone className="h-7 w-28" /><Bone className="mt-4 h-12 w-24" /><Bone className="mt-4 h-5 w-32" /><Bone className="mt-3 h-4 w-full" /></div>
+          <Bone className="mx-auto mt-4 h-9 w-64 max-w-full sm:h-10" />
+          <Bone className="mx-auto mt-2 h-[26px] w-48 max-w-full" />
+          <div className="mt-4 grid grid-cols-2 overflow-hidden rounded-2xl bg-brand-50">
+            {["w-24", "w-20"].map(width => <div key={width} className="p-4"><Bone className={`mx-auto h-4 ${width} max-w-full`} /><Bone className="mx-auto mt-1 h-7 w-12" /></div>)}
+          </div>
+          <div className="mt-5 grid gap-5 border-t border-slate-200 pt-5">
+            <div><Bone className="h-7 w-20" /><Bone className="mt-2 h-4 w-full" /><Bone className="mt-2 h-4 w-4/5" /></div>
+            <div><Bone className="h-7 w-28" /><div className="mt-3 flex items-center gap-3"><Bone className="size-9 rounded-full" /><Bone className="h-4 w-40" /></div></div>
+            <div><Bone className="h-7 w-24" /><Bone className="mt-2 h-4 w-40" /></div>
           </div>
         </div>
       </div>
-      <Bone className="mx-auto mt-6 h-12 w-full max-w-2xl" />
+      <div className="mx-auto mt-6 flex max-w-2xl items-center gap-3"><Bone className="size-9 shrink-0 rounded-full" /><Bone className="h-4 w-4/5" /></div>
     </div>
   </SkeletonMain>;
 }
