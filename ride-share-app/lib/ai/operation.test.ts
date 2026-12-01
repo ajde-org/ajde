@@ -142,6 +142,26 @@ describe("shared AI operation", () => {
     expect(mocks.admit).toHaveBeenCalledExactlyOnceWith(options.supabase, options.feature, operationId, undefined);
     expect(work).not.toHaveBeenCalled();
   });
+  it.each([undefined, operationId])("bounds UTF-8 parse input, including included drafts (%s)", async screenshotRequestId => {
+    const transport = vi.fn().mockResolvedValue(Response.json({})); vi.stubGlobal("fetch", transport);
+    await runAiOperation({ ...options, screenshotRequestId }, async context => {
+      // Two JSON strings totaling exactly 80,000 UTF-8 bytes, despite fewer JS characters.
+      const body = JSON.stringify("ж".repeat(19999));
+      expect(Buffer.byteLength(body, "utf8")).toBe(40000);
+      await aiProviderFetch("https://example.com", { body });
+      await aiProviderFetch("https://example.com", { body });
+      expect(context.inputBytes).toBe(80000);
+      await expect(aiProviderFetch("https://example.com", { body: "{}" })).rejects.toThrow("input limit");
+      expect(context.inputBytes).toBe(80000);
+      expect(context.calls).toBe(2);
+    });
+    expect(transport).toHaveBeenCalledTimes(2);
+  });
+  it("blocks a single oversized parse request before transport", async () => {
+    const transport = vi.fn(); vi.stubGlobal("fetch", transport);
+    await expect(runAiOperation(options, () => aiProviderFetch("https://example.com", { body: JSON.stringify("x".repeat(79999)) }))).rejects.toThrow("input limit");
+    expect(transport).not.toHaveBeenCalled();
+  });
   it("bounds accumulated search input before dispatch", async () => {
     const transport = vi.fn().mockResolvedValue(Response.json({})); vi.stubGlobal("fetch", transport);
     await runAiOperation({ ...options, feature: "search" }, async () => {

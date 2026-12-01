@@ -30,11 +30,16 @@ async function admit(user, requestId = randomUUID(), feature = "search", screens
 try {
   await query(`insert into auth.users(id) values ('${users[0]}'), ('${users[1]}'), ('${users[2]}');`);
   const capacity = Number(await query("select burst_capacity from public.ai_admission_policies where policy_group = 'explicit'"));
-  const heavy = await Promise.all(Array.from({ length: 8 }, () => admit(users[0], randomUUID(), "parse")));
-  assert.equal(heavy.filter(row => row.admitted).length, Math.floor(capacity / 8));
+  const weights = JSON.parse(await query("select json_object_agg(feature, weight) from public.ai_admission_features where policy_group = 'explicit'"));
+  assert.equal(capacity, 32, "Use the documented standard or accelerated local profile");
+  assert.equal(weights.parse, 3);
+  assert.equal(weights.screenshot, 3);
+  assert.equal(weights.search, 1);
+  const heavy = await Promise.all(Array.from({ length: 16 }, () => admit(users[0], randomUUID(), "parse")));
+  assert.equal(heavy.filter(row => row.admitted).length, Math.floor(capacity / weights.parse));
   assert.ok(heavy.filter(row => !row.admitted).every(row => row.reason === "allowance_limit"));
   const searches = await Promise.all(Array.from({ length: 8 }, () => admit(users[0])));
-  assert.equal(searches.filter(row => row.admitted).length, capacity % 8);
+  assert.equal(searches.filter(row => row.admitted).length, capacity % weights.parse);
   const key = randomUUID();
   const duplicates = await Promise.all(Array.from({ length: 8 }, () => admit(users[1], key)));
   assert.equal(duplicates.filter(row => row.admitted).length, 1);
@@ -45,7 +50,15 @@ try {
   const drafts = await Promise.all(Array.from({ length: 8 }, () => admit(users[2], randomUUID(), "parse", screenshot)));
   assert.equal(drafts.filter(row => row.admitted).length, 1);
   assert.equal(drafts.filter(row => row.reason === "conflict").length, 7);
-  console.log("Weighted admission, user isolation and duplicate races passed.");
+  const expiredScreenshot = randomUUID();
+  assert.ok((await admit(users[2], expiredScreenshot, "screenshot")).admitted);
+  await query(`update public.ai_operations set admitted_at = clock_timestamp() - interval '1 hour'
+    where user_id = '${users[2]}' and request_id = '${expiredScreenshot}';`);
+  const balance = await query(`select permits from public.ai_admission_buckets where user_id = '${users[2]}'`);
+  const expiredDrafts = await Promise.all(Array.from({ length: 8 }, () => admit(users[2], randomUUID(), "parse", expiredScreenshot)));
+  assert.ok(expiredDrafts.every(row => !row.admitted && row.reason === "screenshot_expired"));
+  assert.equal(await query(`select permits from public.ai_admission_buckets where user_id = '${users[2]}'`), balance);
+  console.log("Weighted admission, user isolation, duplicate races and screenshot expiry passed.");
 } finally {
   await query(`delete from auth.users where id in ('${users[0]}','${users[1]}','${users[2]}');`);
 }

@@ -21,7 +21,8 @@ export const MAX_PROVIDER_CALLS: Record<AiFeature, number> = {
 // Cumulative UTF-8 provider payload per action, including schemas, catalog and tool history.
 // Screenshot has a separate binary upload and one bounded vision call.
 const ACTION_INPUT_BYTES: Record<Exclude<AiFeature, "screenshot">, number> = {
-  search: 46000, parse: 262144, interpret: 80000, chat_assist: 180000, translate_notes: 32000,
+  // Full-catalog, two-fallback, five-checker fixtures need up to 72 KB; 40 KB truncates valid checks.
+  search: 46000, parse: 80000, interpret: 80000, chat_assist: 180000, translate_notes: 32000,
 };
 export function aiOperationExpired(context: AiOperationContext) {
   return context.expiresAtMonotonic === undefined ? Date.now() >= context.deadlineAt : performance.now() >= context.expiresAtMonotonic;
