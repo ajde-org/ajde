@@ -52,6 +52,16 @@ describe("batched match explanations", () => {
     expect(result).toHaveLength(2);
   });
 
+  it("keeps valid explanations when another item is malformed", async () => {
+    const explanation = "This ride goes from Skopje to Bitola.";
+    const result = await explainMatch(rides, context, async () => [
+      { rideId: rides[0].rideId, explanation },
+      { rideId: rides[1].rideId, explanation: "x".repeat(181) },
+    ]);
+    expect(result[0].explanation).toBe(explanation);
+    expect(result[1].explanation).toContain("2 seats available");
+  });
+
   it("does not call the provider for empty results", async () => {
     let calls = 0;
     expect(await explainMatch([], context, async () => { calls += 1; return []; })).toEqual([]);
