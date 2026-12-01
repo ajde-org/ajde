@@ -28,6 +28,7 @@ export function ImportRideForm({ cities, pipelineEnabled = false }: { cities: { 
   const [text, setText] = useState("");
   const [mode, setMode] = useState<"facebook" | "viber">("viber");
   const [screenshotRequestId, setScreenshotRequestId] = useState<string | null>(null);
+  const [draftState, setDraftState] = useState<"ready" | "used" | "uncertain" | "expired">("ready");
   const [screenshotText, setScreenshotText] = useState("");
   const [result, setResult] = useState<ParseResponse | null>(null);
   const [error, setError] = useState("");
@@ -49,17 +50,41 @@ export function ImportRideForm({ cities, pipelineEnabled = false }: { cities: { 
     setError("");
     setResult(null);
 
+    let consumptionConfirmed = false;
     try {
+      if (includedDraft && draftState === "uncertain") {
+        const status = await fetch(`/api/parse/screenshot/draft-status?requestId=${encodeURIComponent(includedDraft)}`, { cache: "no-store" });
+        const payload: unknown = await status.json();
+        if (!status.ok || typeof payload !== "object" || payload === null || !("available" in payload) || typeof payload.available !== "boolean") {
+          setError("import.offline");
+          return;
+        }
+        if (!payload.available) {
+          setScreenshotRequestId(null);
+          setDraftState("expired" in payload && payload.expired === true ? "expired" : "used");
+          return;
+        }
+        setDraftState("ready");
+      }
       const response = await fetch("/api/parse", {
         method: "POST",
         headers: { "content-type": "application/json", "Idempotency-Key": requestId },
         body: JSON.stringify({ ...(includedDraft && { screenshotRequestId: includedDraft }), text: postText, sourceHint: screenshotMode ? "facebook" : "viber" }),
       });
-      if (includedDraft && (response.headers?.get("X-AI-Draft-Redeemed") === "1" || response.ok || response.status === 409)) setScreenshotRequestId(null);
+      if (includedDraft && (response.headers?.get("X-AI-Draft-Redeemed") === "1" || response.ok)) {
+        consumptionConfirmed = true;
+        setScreenshotRequestId(null);
+        setDraftState("used");
+      } else if (includedDraft && (response.status === 409 || response.status === 503)) setDraftState("uncertain");
       recovery.observe(response);
       const payload: unknown = await response.json();
 
       if (!response.ok) {
+        if (includedDraft && response.status === 410 && typeof payload === "object" && payload !== null && "code" in payload && payload.code === "screenshot_expired") {
+          setScreenshotRequestId(null);
+          setDraftState("expired");
+          return;
+        }
         if (recovery.accept(payload)) return;
         setError("import.parseFailed");
         return;
@@ -88,6 +113,7 @@ export function ImportRideForm({ cities, pipelineEnabled = false }: { cities: { 
       );
       setResult({ importId, parsed: parsedResponse.data, ...(check.success ? { check: check.data } : {}) });
     } catch {
+      if (includedDraft && !consumptionConfirmed) setDraftState("uncertain");
       setError("import.offline");
     } finally {
       recovery.finish();
@@ -107,8 +133,8 @@ export function ImportRideForm({ cities, pipelineEnabled = false }: { cities: { 
           </button>)}
         </div> : null}
         {pipelineEnabled ? <div hidden={!screenshotMode}>
-          <ScreenshotImport recovery={importRecovery} onRead={setScreenshotRequestId} disabled={pending} onBusyChange={setReadingScreenshot}
-            onClearSelection={() => { setScreenshotRequestId(null); setScreenshotText(""); setResult(null); setError(""); }}
+          <ScreenshotImport recovery={importRecovery} onRead={id => { setScreenshotRequestId(id); setDraftState("ready"); }} disabled={pending} onBusyChange={setReadingScreenshot}
+            onClearSelection={() => { setScreenshotRequestId(null); setDraftState("ready"); setScreenshotText(""); setResult(null); setError(""); }}
             onSelect={post => { setScreenshotText(post.text); setResult(null); setError(""); }} />
         </div> : null}
         {!screenshotMode ? <label className="block text-sm font-medium text-slate-700">
@@ -134,12 +160,16 @@ export function ImportRideForm({ cities, pipelineEnabled = false }: { cities: { 
             disabled={pending || readingScreenshot || recovery.blocked || postText.trim().length < 10}
             type="submit"
           >
-            {pending ? t("import.parsing") : t("import.reviewDraft")}
+            {pending ? t("import.parsing") : includedDraft && draftState === "uncertain" ? t("import.checkDraftStatus") : t("import.reviewDraft")}
           </button>
         </div>
       </form>
 
       {!screenshotMode || includedDraft ? <AiRetryNotice action="draft" recovery={recovery} /> : null}
+      {screenshotMode && draftState === "ready" ? <p className="text-sm text-slate-600">{t("import.draftExpiry")}</p> : null}
+      {screenshotMode && draftState !== "ready" ? <p role="status" className={`break-words rounded-xl p-3 text-sm ${result ? "bg-slate-50 text-slate-700" : "bg-amber-50 text-amber-950"}`}>
+        {t(result ? "import.draftReady" : draftState === "expired" ? "import.draftExpired" : draftState === "used" ? "import.draftUsed" : "import.draftUncertain")}
+      </p> : null}
       {error ? (
         <p role="alert" className="rounded-xl border border-red-300 bg-red-50 p-4 text-red-900">
           {notice(error, "import.parseFailed")}

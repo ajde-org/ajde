@@ -29,6 +29,18 @@ it("leaves unknown usage and missing-operation measurements unknown, never zero-
   expect(report).toContain("admitted operations without recorded usage: 1");
   expect(report).toContain("unknown / insufficient data");
 });
+it("separates configuration and invalid-input failures from kill-switch rejections and operation latency", () => {
+  const fixture = data();
+  for (const reason of ["missing_key", "invalid_request_id", "disabled"]) {
+    fixture.events.push({ user_id: "private-user-id", feature: "parse",
+      outcome: reason === "disabled" ? "disabled" : "failed", reason,
+      duration_ms: 1, recorded_at: "2026-11-13T12:00:10Z" });
+  }
+  const report = buildAiUsageReport(fixture, options);
+  expect(report).toContain("Kill-switch rejections: 1; missing API key: 1; invalid request ID: 1.");
+  expect(report).toContain("Denials: 1; distinct users hitting limits: 1; limiter-store errors: 0.");
+  expect(report).toContain("| parse | explicit | 1 | 1 | $0.010000 | $0.010000 | 10000 |");
+});
 it("compares only covered equal periods and includes policy effective dates", () => {
   const fixture = data(); fixture.operations.push({ ...fixture.operations[0], id: "private-prior-operation", admitted_at: "2026-11-05T12:00:00Z" });
   const report = buildAiUsageReport(fixture, { ...options, collectionStartedAt: new Date("2026-10-01T12:00:00Z") });

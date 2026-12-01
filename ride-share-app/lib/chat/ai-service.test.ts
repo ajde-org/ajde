@@ -67,7 +67,7 @@ describe("private AI service", () => {
   vi.stubEnv("OPENAI_API_KEY", "test-only"); mocks.permit.mockResolvedValueOnce({ data: { admitted: false, reason: "allowance_limit", retryAfterSeconds: 13, retryAt: new Date(Date.now() + 13_000).toISOString() }, error: null });
     expect(await assistRoom({ rideId, mode: "summary" })).toMatchObject({ code: "rate_limit" });
     mocks.permit.mockResolvedValueOnce({ data: null, error: {} });
-    expect(await assistRoom({ rideId, mode: "summary" })).toMatchObject({ code: "database" });
+    expect(await assistRoom({ rideId, mode: "summary" })).toMatchObject({ code: "provider", error: "AI is temporarily unavailable. Please try again." });
     expect(mocks.model).not.toHaveBeenCalled();
   });
   it.each([{ messageIds: [] }, { messageIds: ["94000000-0000-4000-8000-000000009999"] }])("rejects missing or invented citations", async ({ messageIds }) => {

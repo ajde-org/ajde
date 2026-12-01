@@ -36,7 +36,9 @@ export function RideResults({
   rides: RideView[];
   searchContext: SearchQueryResult | null;
 }) {
-  const { locale } = useI18n();
+  const { locale, t } = useI18n();
+  const [failedKey, setFailedKey] = useState<string | null>(null);
+  const [retry, setRetry] = useState(0);
   const [loaded, setLoaded] = useState<{
     requestKey: string;
     explanations: Record<string, string>;
@@ -74,17 +76,26 @@ export function RideResults({
       })() };
       requestCache.current.set(requestKey, entry);
       const current = entry;
-      void current.promise.then(() => { current.complete = true; });
+      void current.promise.then(result => {
+        current.complete = true;
+        if (result === null && requestCache.current.get(requestKey) === current) requestCache.current.delete(requestKey);
+      });
     }
     void entry.promise.then(explanations => {
-      if (active && explanations) setLoaded({ requestKey, explanations });
+      if (!active) return;
+      setFailedKey(explanations === null ? requestKey : null);
+      if (explanations) setLoaded({ requestKey, explanations });
     });
     // Ignore responses for earlier searches and locales.
     return () => { active = false; };
-  }, [requestKey]);
+  }, [requestKey, retry]);
 
   return (
     <div className="mt-3 grid gap-4 lg:grid-cols-2">
+      {failedKey === requestKey ? <div className="rounded-xl bg-amber-50 p-3 text-sm lg:col-span-2">
+        <p role="status">{t("discovery.explanationsUnavailable")}</p>
+        <button type="button" className="mt-2 font-semibold underline" onClick={() => { setFailedKey(null); setRetry(value => value + 1); }}>{t("common.retry")}</button>
+      </div> : null}
       {rides.map((ride) => (
         <RideCard key={ride.id} ride={ride} explanation={explanations[ride.id]} />
       ))}

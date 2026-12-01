@@ -64,7 +64,7 @@ export const chatEn = {
   "chatAi.stale": "New messages since this answer.",
   "chatAi.refresh": "Refresh AI answer",
   "chatAi.network":
-    "AI could not be reached. Your question is still here; please retry.",
+    "AI could not be reached. Your question is still here; please retry. You can still read and send chat messages.",
   "chatAi.category.decision": "Agreed",
   "chatAi.category.open_question": "Still open",
   "chatAi.category.information": "From the chat",
@@ -85,15 +85,15 @@ export const chatEn = {
   "chatAi.error.too_large":
     "Chat is too long for AI assistance. You can still browse its full history.",
   "chatAi.error.rate_limit":
-    "AI request limit reached. Wait a minute before trying again.",
+    "AI request limit reached. Retry after the indicated time. You can still read and send chat messages.",
   "chatAi.error.missing_key":
     "AI chat assistance is not configured. You can still read and send messages.",
-  "chatAi.error.timeout": "AI took too long to respond. Please try again.",
-  "chatAi.error.provider": "AI is temporarily unavailable. Please try again.",
+  "chatAi.error.timeout": "AI took too long to respond. Please try again. You can still read and send chat messages.",
+  "chatAi.error.provider": "AI is temporarily unavailable. Please try again. You can still read and send chat messages.",
   "chatAi.error.refusal":
-    "AI could not answer this request. Try a different question about the chat.",
+    "AI could not answer this request. Try a different question about the chat. You can still read and send chat messages.",
   "chatAi.error.invalid_output":
-    "AI could not provide a verified response. Please try again.",
+    "AI could not provide a verified response. Please try again. You can still read and send chat messages.",
   "chat.privateTitle": "Private ride room",
   "chat.membersOnly":
     "This room is available only to its driver and currently accepted passengers.",

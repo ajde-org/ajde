@@ -121,7 +121,6 @@ async function handlePost(request: Request) {
 
       return Response.json({ importId: imported.id, parsed, ...(check ? { check } : {}) });
     });
-    if (input.data.screenshotRequestId) response.headers.set("X-AI-Draft-Redeemed", "1");
     return response;
   } catch (error) {
     return aiOperationFailure(error) ?? Response.json({ error: "The parser failed unexpectedly." }, { status: 500 });

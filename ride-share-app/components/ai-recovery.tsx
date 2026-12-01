@@ -68,9 +68,9 @@ export function AiRetryNotice({ recovery, action = "generic" }: { action?: keyof
     const today = skopjeDay.format(new Date());
     const target = skopjeDay.format(instant);
     const time = formatDateTime(locale, instant, { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
-    if (target === today) return t("warning" in messages ? "ai.retryTimeToday" : "ai.timeToday", { time });
-    if (Date.parse(target) - Date.parse(today) === 86_400_000) return t("warning" in messages ? "ai.retryTimeTomorrow" : "ai.timeTomorrow", { time });
-    return formatDateTime(locale, instant, { dateStyle: "short", timeStyle: "short" });
+    if (target === today) return t("ai.timeToday", { time });
+    if (Date.parse(target) - Date.parse(today) === 86_400_000) return t("ai.timeTomorrow", { time });
+    return t("ai.timeLater", { dateTime: formatDateTime(locale, instant, { dateStyle: "short", timeStyle: "short" }) });
   }
   const messages = recoveryMessages[action];
   let message: string;

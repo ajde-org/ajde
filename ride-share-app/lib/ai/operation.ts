@@ -7,17 +7,18 @@ import { admitAiOperation, type AiFeature, type AiAdmissionResult } from "./admi
 import { aiOperationStorage, aiOperationExpired, type AiOperationContext } from "./operation-context";
 import { recordAiEvent } from "./accounting";
 
-const allowanceNotice = new AsyncLocalStorage<{ fullAt?: string; nextActionAt?: string }>();
+const allowanceNotice = new AsyncLocalStorage<{ fullAt?: string; nextActionAt?: string; draftRedeemed?: boolean }>();
 
 export async function collectAiAllowance<T>(work: () => Promise<T>) {
-  const notice: { fullAt?: string; nextActionAt?: string } = {};
+  const notice: { fullAt?: string; nextActionAt?: string; draftRedeemed?: boolean } = {};
   const result = await allowanceNotice.run(notice, work);
   return { result, ...notice };
 }
 
 export function withAiAllowance(handler: (request: Request) => Promise<Response>) {
   return async (request: Request) => {
-    const { result, fullAt, nextActionAt } = await collectAiAllowance(() => handler(request));
+    const { result, fullAt, nextActionAt, draftRedeemed } = await collectAiAllowance(() => handler(request));
+    if (draftRedeemed) result.headers.set("X-AI-Draft-Redeemed", "1");
     if (nextActionAt) result.headers.set("X-AI-Next-Action-At", nextActionAt);
     if (fullAt) result.headers.set("X-AI-Allowance-Full-At", fullAt);
     return result;
@@ -51,7 +52,7 @@ export async function runAiOperation<T>(options: AiOperationOptions, work: (cont
   catch (error) {
     if (error instanceof AiOperationError && error.failure.reason !== "timeout" && error.failure.reason !== "conflict") {
       await recordAiEvent({ user_id: options.userId, feature: options.feature,
-        outcome: "retryAfterSeconds" in error.failure ? "denied" : error.failure.reason === "storage_unavailable" ? "storage_error" : "disabled",
+        outcome: "retryAfterSeconds" in error.failure ? "denied" : error.failure.reason === "storage_unavailable" ? "storage_error" : error.failure.reason === "disabled" ? "disabled" : "failed",
         reason: error.failure.reason, duration_ms: Date.now() - started });
     }
     throw error;
@@ -70,6 +71,7 @@ async function startAiOperation<T>(options: AiOperationOptions, work: (context: 
   if (!admission.admitted) throw new AiOperationError(admission);
   const notice = allowanceNotice.getStore();
   if (notice) {
+    if (options.feature === "parse" && options.screenshotRequestId) notice.draftRedeemed = true;
     notice.fullAt = admission.lowAllowanceFullAt;
     notice.nextActionAt = admission.nextActionAt;
   }
@@ -108,8 +110,8 @@ export function aiOperationFailure(error: unknown): Response | null {
   if (!(error instanceof AiOperationError)) return null;
   const failure = error.failure;
   const limited = "retryAfterSeconds" in failure;
-  return Response.json({ error: limited ? "AI is busy. Try again after the indicated time." : "AI is temporarily unavailable. Try again or continue manually.",
+  return Response.json({ error: failure.reason === "screenshot_expired" ? "The included draft attempt expired after one hour. Start a new draft using your AI allowance or enter the ride manually." : limited ? "AI is busy. Try again after the indicated time." : "AI is temporarily unavailable. Try again or continue manually.",
     code: limited ? "rate_limit" : failure.reason, ...failure },
-  { status: limited ? 429 : failure.reason === "timeout" ? 504 : failure.reason === "conflict" ? 409 : failure.reason === "invalid_request_id" ? 400 : 503,
+  { status: limited ? 429 : failure.reason === "timeout" ? 504 : failure.reason === "screenshot_expired" ? 410 : failure.reason === "conflict" ? 409 : failure.reason === "invalid_request_id" ? 400 : 503,
     headers: { "Cache-Control": "private, no-store", ...(limited ? { "Retry-After": String(failure.retryAfterSeconds) } : {}) } });
 }

@@ -37,14 +37,14 @@ it.each(["en", "mk"] as const)("warns, blocks, and unlocks chat AI in %s", async
     const submit = dialog.getByRole("button", { name: messages["chatAi.submit"] });
     expect(submit).toHaveProperty("disabled", false);
     await act(async () => fireEvent.click(submit));
-    expect(screen.getByText(messages["ai.chatRetryAt"].replace("{time}", locale === "mk" ? "во: 22:01" : "22:01"))).toBeTruthy();
+    expect(screen.getByText(messages["ai.chatRetryAt"].replace("{time}", locale === "mk" ? "во 22:01" : "at 22:01"))).toBeTruthy();
     expect(summary).toHaveProperty("disabled", true);
     expect(submit).toHaveProperty("disabled", true);
     await act(async () => vi.advanceTimersByTimeAsync(60_000));
     expect(summary).toHaveProperty("disabled", false);
     expect(fetcher).toHaveBeenCalledTimes(2);
     await act(async () => fireEvent.click(summary));
-    expect(screen.getByText(messages["ai.chatRetryAt"].replace("{time}", locale === "mk" ? "во: 22:02" : "22:02"))).toBeTruthy();
+    expect(screen.getByText(messages["ai.chatRetryAt"].replace("{time}", locale === "mk" ? "во 22:02" : "at 22:02"))).toBeTruthy();
     expect(submit).toHaveProperty("disabled", true);
   } finally {
     vi.useRealTimers();

@@ -56,7 +56,7 @@ export async function assistRoom(input: unknown, signal?: AbortSignal, locale: L
       if (error.failure.reason === "conflict") return aiFailure(error.failure.reason);
       if (error.failure.reason === "invalid_request_id") return aiFailure("invalid");
       if (error.failure.reason === "disabled") return aiFailure("disabled");
-      return aiFailure(error.failure.reason === "timeout" ? "timeout" : error.failure.reason === "missing_key" ? "missing_key" : "database");
+      return aiFailure(error.failure.reason === "timeout" ? "timeout" : error.failure.reason === "missing_key" ? "missing_key" : "provider");
     }
     if (error instanceof TranscriptTooLarge) return aiFailure("too_large");
     if (error instanceof ChatAiError) return aiFailure(error.code);

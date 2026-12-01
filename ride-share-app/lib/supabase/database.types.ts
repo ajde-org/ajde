@@ -1147,6 +1147,7 @@ export type Database = {
           passenger_id: string
         }[]
       }
+      screenshot_draft_status: { Args: { p_request_id: string }; Returns: Json }
       try_chat_ai_request: {
         Args: Record<PropertyKey, never>
         Returns: boolean

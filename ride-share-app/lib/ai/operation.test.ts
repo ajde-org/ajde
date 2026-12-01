@@ -4,8 +4,9 @@ import type { Database } from "@/lib/supabase/database.types";
 const mocks = vi.hoisted(() => ({ admit: vi.fn() }));
 vi.mock("./admission", () => ({ admitAiOperation: mocks.admit }));
 vi.mock("./accounting", () => ({ recordAiEvent: vi.fn(), recordProviderUsage: vi.fn() }));
-import { runAiOperation, aiOperationFailure, AiOperationError } from "./operation";
+import { runAiOperation, aiOperationFailure, AiOperationError, withAiAllowance } from "./operation";
 import { aiProviderFetch, aiOperationStorage } from "./operation-context";
+import { recordAiEvent } from "./accounting";
 const options = { supabase: {} as SupabaseClient<Database>, userId: "member", feature: "parse" as const };
 const operationId = "94000000-0000-4000-8000-000000000001";
 beforeEach(() => {
@@ -16,6 +17,52 @@ beforeEach(() => {
 afterEach(() => { vi.useRealTimers(); vi.unstubAllEnvs(); vi.unstubAllGlobals(); });
 
 describe("shared AI operation", () => {
+  it("rejects expired screenshot drafts without starting provider work or claiming redemption", async () => {
+    mocks.admit.mockResolvedValue({ admitted: false, reason: "screenshot_expired" });
+    const work = vi.fn();
+    const handler = withAiAllowance(async () => {
+      try { await runAiOperation({ ...options, screenshotRequestId: operationId }, work); }
+      catch (error) { return aiOperationFailure(error)!; }
+      return Response.json({});
+    });
+    const response = await handler(new Request("http://localhost"));
+    expect(response.status).toBe(410);
+    expect(await response.json()).toMatchObject({ code: "screenshot_expired" });
+    expect(response.headers.has("X-AI-Draft-Redeemed")).toBe(false);
+    expect(work).not.toHaveBeenCalled();
+  });
+  it.each(["success", "failure", "timeout", "cancelled", "denied"])("reports screenshot redemption on %s only after admission", async result => {
+    const controller = new AbortController();
+    if (result === "denied") mocks.admit.mockResolvedValue({ admitted: false, reason: "storage_unavailable" });
+    if (result === "timeout") mocks.admit.mockResolvedValue({ admitted: true, operationId,
+      admittedAt: new Date(Date.now() - 2000).toISOString(), deadlineAt: new Date(Date.now() - 1000).toISOString() });
+    const clock = result === "timeout" ? vi.spyOn(performance, "now").mockReturnValueOnce(0).mockReturnValueOnce(2000) : null;
+    const handler = withAiAllowance(async () => {
+      try {
+        return await runAiOperation({ ...options, screenshotRequestId: operationId, signal: controller.signal }, async () => {
+          if (result === "failure") throw new Error("provider failed");
+          if (result === "cancelled") controller.abort();
+          return Response.json({ ok: true });
+        });
+      } catch (error) { return aiOperationFailure(error) ?? Response.json({}, { status: 502 }); }
+    });
+    const response = await handler(new Request("http://localhost"));
+    clock?.mockRestore();
+    expect(response.headers.get("X-AI-Draft-Redeemed")).toBe(result === "denied" ? null : "1");
+    expect(response.status).toBe(result === "success" ? 200 : result === "denied" ? 503 : result === "failure" ? 502 : 504);
+  });
+  it.each(["missing_key", "invalid_request_id", "disabled"] as const)("records %s separately from allowance denials", async reason => {
+    if (reason === "missing_key") vi.stubEnv("OPENAI_API_KEY", "");
+    if (reason === "disabled") vi.stubEnv("AI_KILL_SWITCH", "true");
+    const work = vi.fn();
+    await expect(runAiOperation({ ...options, ...(reason === "invalid_request_id" ? { requestId: "invalid" } : {}) }, work))
+      .rejects.toMatchObject({ failure: { reason } });
+    expect(recordAiEvent).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
+      outcome: reason === "disabled" ? "disabled" : "failed", reason,
+    }));
+    expect(mocks.admit).not.toHaveBeenCalled();
+    expect(work).not.toHaveBeenCalled();
+  });
   it("does no paid work after an allowance denial", async () => {
     const reason = "allowance_limit";
     mocks.admit.mockResolvedValue({ admitted: false, reason, retryAt: "2026-11-15T12:00:00Z", retryAfterSeconds: 27 });

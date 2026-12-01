@@ -28,6 +28,7 @@ export const aiAdmissionSchema = z.union([
     retryAt: timestamp,
   }),
   z.object({ admitted: z.literal(false), reason: z.literal("conflict") }),
+  z.object({ admitted: z.literal(false), reason: z.literal("screenshot_expired") }),
 ]);
 export type AiAdmission = z.infer<typeof aiAdmissionSchema>;
 export type AdmittedAiOperation = Extract<AiAdmission, { admitted: true }>;

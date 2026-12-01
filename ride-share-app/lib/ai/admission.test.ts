@@ -16,6 +16,11 @@ function client(result: unknown) {
 }
 
 describe("AI admission store contract", () => {
+  it("preserves the screenshot expiry reason", async () => {
+    const denial = { admitted: false, reason: "screenshot_expired" };
+    const { supabase } = client({ data: denial, error: null });
+    expect(await admitAiOperation(supabase, "parse", undefined, "95000000-0000-4000-8000-000000000030")).toEqual(denial);
+  });
   it("requests only a feature, without browser-owned limits or identity", async () => {
     const { rpc, supabase } = client({ data: admission, error: null });
     expect(await admitAiOperation(supabase, "screenshot")).toEqual(admission);

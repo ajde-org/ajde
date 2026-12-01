@@ -55,6 +55,7 @@ export function buildAiUsageReport(data: AiReportData, options: { days: number; 
     `Admissions: ${current.operations.length}; provider calls: ${current.usage.length}; unknown-cost calls: ${current.unknownCalls}; admitted operations without recorded usage: ${current.missingOperations}.`,
     "Operations without usage may include cancellation before a paid call, a crash, or an accounting failure; their billable cost is unverified.",
     `Denials: ${current.denied.length}; distinct users hitting limits: ${new Set(current.denied.map(row => row.user_id)).size}; limiter-store errors: ${current.events.filter(row => row.outcome === "storage_error").length}.`,
+    `Kill-switch rejections: ${current.events.filter(row => row.outcome === "disabled" && row.reason === "disabled").length}; missing API key: ${current.events.filter(row => row.reason === "missing_key").length}; invalid request ID: ${current.events.filter(row => row.reason === "invalid_request_id").length}.`,
     "", "## Feature and action usage", "", "| Feature | Group | Actions | Provider calls | Estimated spend | Average cost/action | Average operation ms |", "| --- | --- | ---: | ---: | --- | --- | ---: |"];
   const features = ["search", "parse", "screenshot", "interpret", "chat_assist", "translate_notes", "explain"];
   for (const feature of features) {
@@ -62,7 +63,7 @@ export function buildAiUsageReport(data: AiReportData, options: { days: number; 
     const cost = count(usage.map(row => row.estimated_cost_usd ?? 0));
     const ids = new Set(usage.map(row => row.operation_id));
     const incomplete = usage.some(row => row.estimated_cost_usd === null) || operations.some(row => !ids.has(row.id));
-    const durations = current.events.filter(row => row.feature === feature && ["completed", "failed", "timeout", "cancelled"].includes(row.outcome) && row.duration_ms !== null).map(row => row.duration_ms!);
+    const durations = current.events.filter(row => row.feature === feature && row.reason === null && ["completed", "failed", "timeout", "cancelled"].includes(row.outcome) && row.duration_ms !== null).map(row => row.duration_ms!);
     lines.push(`| ${feature} | ${feature === "explain" ? "explanation" : "explicit"} | ${operations.length} | ${usage.length} | ${incomplete ? `unknown (${money(cost)} known)` : money(cost)} | ${incomplete || !operations.length ? "unknown / insufficient data" : money(cost / operations.length)} | ${durations.length ? (count(durations) / durations.length).toFixed(0) : "unknown"} |`);
   }
   lines.push("", "## Denials by reason and feature", "", "| Feature | Reason | Count |", "| --- | --- | ---: |");
