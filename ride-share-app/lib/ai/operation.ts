@@ -6,6 +6,7 @@ import type { Database } from "@/lib/supabase/database.types";
 import { admitAiOperation, type AiFeature, type AiAdmissionResult } from "./admission";
 import { aiOperationStorage, aiOperationExpired, type AiOperationContext } from "./operation-context";
 import { recordAiEvent } from "./accounting";
+import { getOpenAIConfig } from "./openai-config";
 
 const allowanceNotice = new AsyncLocalStorage<{ fullAt?: string; nextActionAt?: string; draftRedeemed?: boolean }>();
 
@@ -61,7 +62,7 @@ export async function runAiOperation<T>(options: AiOperationOptions, work: (cont
 
 async function startAiOperation<T>(options: AiOperationOptions, work: (context: AiOperationContext) => Promise<T>): Promise<T> {
   if (process.env.AI_KILL_SWITCH === "true") throw new AiOperationError({ admitted: false, reason: "disabled" });
-  if (!process.env.OPENAI_API_KEY?.trim()) throw new AiOperationError({ admitted: false, reason: "missing_key" });
+  if (!getOpenAIConfig()) throw new AiOperationError({ admitted: false, reason: "missing_key" });
   options.signal?.throwIfAborted();
   if (options.requestId != null && !z.uuid().safeParse(options.requestId).success) {
     throw new AiOperationError({ admitted: false, reason: "invalid_request_id" });

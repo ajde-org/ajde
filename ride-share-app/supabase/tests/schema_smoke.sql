@@ -272,6 +272,7 @@ rollback;
 
 \ir ai_accounting.sql
 
+\ir driver_profile_details.sql
 \ir ride_timing.sql
 
 \ir ride_routing.sql

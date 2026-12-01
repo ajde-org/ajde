@@ -10,7 +10,7 @@ import { recordAiEvent } from "./accounting";
 const options = { supabase: {} as SupabaseClient<Database>, userId: "member", feature: "parse" as const };
 const operationId = "94000000-0000-4000-8000-000000000001";
 beforeEach(() => {
-  vi.resetAllMocks(); vi.stubEnv("OPENAI_API_KEY", "test-only");
+  vi.resetAllMocks(); vi.stubEnv("OPENAI_API_KEY", "test-only"); vi.stubEnv("AJDE_OPENAI_API_KEY", "");
   mocks.admit.mockResolvedValue({ admitted: true, operationId,
     admittedAt: new Date().toISOString(), deadlineAt: new Date(Date.now() + 120_000).toISOString() });
 });
@@ -97,6 +97,11 @@ describe("shared AI operation", () => {
     vi.stubEnv("OPENAI_API_KEY", "test-only"); vi.stubEnv("AI_KILL_SWITCH", "true");
     await expect(runAiOperation(options, vi.fn())).rejects.toMatchObject({ failure: { reason: "disabled" } });
     expect(mocks.admit).not.toHaveBeenCalled();
+  });
+  it("accepts the project OpenAI key as configuration", async () => {
+    vi.stubEnv("OPENAI_API_KEY", ""); vi.stubEnv("AJDE_OPENAI_API_KEY", "project-test-only");
+    await expect(runAiOperation(options, async () => "done")).resolves.toBe("done");
+    expect(mocks.admit).toHaveBeenCalledTimes(1);
   });
   it("aborts nested fetches at the overall deadline", async () => {
     vi.useFakeTimers();

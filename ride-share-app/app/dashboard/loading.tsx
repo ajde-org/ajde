@@ -10,7 +10,7 @@ export default async function DashboardLoading() {
   const { t } = await getI18n();
   return <div className="text-slate-950">
     <main id="main-content" className="mx-auto max-w-6xl px-4 py-12 sm:px-6 lg:py-16">
-      <TripsHeading isDriver={false} />
+      <TripsHeading />
       <div aria-hidden="true" className={tripTabsClass}>{tripTabs.map((tab) => <span key={tab.href} className={`${tripTabClass} text-slate-600`}>{t(tab.label)}</span>)}</div>
       <TripsSkeleton />
       <ImpactSummarySkeleton />
