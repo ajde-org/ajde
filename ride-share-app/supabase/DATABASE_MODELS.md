@@ -23,7 +23,10 @@ The executable source of truth remains `supabase/migrations/`; generated applica
 The API roles are `anon` (logged out) and `authenticated`. The service role bypasses RLS and is used
 only by server-only code: sign-in links (`app/login`), platform impact totals
 (`lib/impact/queries.ts`, aggregates only) and share links (`lib/sharing/queries.ts`, looked up by
-token), plus AI operation lease release and metadata cleanup (`docs/AI_RATE_LIMITING.md`).
+token), plus AI usage/event inserts and metadata cleanup (`docs/AI_RATE_LIMITING.md`).
+Screenshot draft recovery uses the authenticated `screenshot_draft_status(uuid)` RPC. It derives
+the owner from Auth and returns availability and expiry using database time, without exposing
+operation metadata, admitting work, or changing allowance.
 
 | Table | Read | Write |
 | --- | --- | --- |
@@ -309,7 +312,7 @@ bookings 1--* trip_shares
   reviewed updates and stamps their effective time. No API role can read/write policy history.
   It is server-readable configuration history, retained independently of user measurements.
 
-- `ai_admission_features.weight` and the explicit row of `ai_admission_policies` define the continuously refilling allowance. `admit_ai_operation(text,uuid,uuid)` derives the caller from Auth and serializes duplicate detection, refill, debit and operation insertion per user. `ai_admission_buckets` stores fractional points. `ai_operations` retains the deadline and optional request UUID, unique per user. A screenshot operation reserves one draft upfront. Passing its request UUID to a parse atomically consumes its draft_included flag for the same user and skips a second debit. Admission returns the next eligible time if the balance cannot cover another action of the same weight, or the projected full-refill time when that action is still available and the balance is low. The service-only cleanup removes old admissions, usage, events and inactive buckets after 35 days. See [AI rate limiting](../../docs/AI_RATE_LIMITING.md).
+- `ai_admission_features.weight` and the explicit row of `ai_admission_policies` define the continuously refilling allowance. Text imports (`parse`) and screenshot reads including one draft (`screenshot`) each cost **3 points** after `20261130232642_lower_import_allowance_weights.sql`; that data-only migration preserves existing balances, the normal 32-point capacity, and the 6,300-second refill. `admit_ai_operation(text,uuid,uuid)` derives the caller from Auth and serializes duplicate detection, refill, debit and operation insertion per user. `ai_admission_buckets` stores fractional points. `ai_operations` retains the deadline and optional request UUID, unique per user. A screenshot operation reserves one draft upfront. Passing its request UUID to a parse atomically consumes its draft_included flag for the same user and skips a second debit only before admitted_at + one hour. At or after that boundary, admission returns screenshot_expired without consuming the flag, debiting allowance, or inserting an operation. Already admitted drafts may finish after the hour; their normal operation deadline still applies. Existing unused screenshot attempts older than one hour expire immediately when this migration is applied. screenshot_draft_status(uuid) derives ownership from Auth and reports availability/expiry from the same database clock; it has a fixed empty search path and authenticated-only execution. Admission returns the next eligible time if the balance cannot cover another action of the same weight, or the projected full-refill time when that action is still available and the balance is low. The service-only cleanup removes old admissions, usage, events and inactive buckets after 35 days. See [AI rate limiting](../../docs/AI_RATE_LIMITING.md).
 
 - `chat_ai_budgets` stores an Auth user UUID and at most five recent admission timestamps, with
   cascading account deletion, RLS and no public/anonymous/authenticated table privileges.
