@@ -57,7 +57,7 @@ it("shows the selected language immediately and rolls back when saving fails", a
   changeLocale.mockImplementation(() => new Promise((resolve) => { finish = resolve; }));
   vi.spyOn(window, "scrollTo").mockImplementation(() => {});
   const { container } = render(<><LanguageSelector /><LocalizedPageHeading title="discovery.title" intro="discovery.intro" />
-    <RideFilters cities={[]} filters={parseRideFilters({})} filtersOpen currentParams="" naturalQuery="" searched={false} genderUnavailable={false} /></>);
+    <RideFilters cities={[]} filters={parseRideFilters({})} currentParams="manual=1" naturalQuery="" searched={false} genderUnavailable={false} /></>);
   const date = container.querySelector<HTMLInputElement>('input[name="date"]')!;
   fireEvent.change(date, { target: { value: "2026-11-10" } });
   const trigger = screen.getByRole("button", { name: "Switch language" });

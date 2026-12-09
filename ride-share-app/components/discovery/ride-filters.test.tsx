@@ -1,50 +1,59 @@
 // @vitest-environment jsdom
-import { cleanup, render } from "@/lib/i18n/testing";
-import { afterEach, describe, expect, it } from "vitest";
+import { cleanup, fireEvent, render, screen, waitFor } from "@/lib/i18n/testing";
+import { afterEach, expect, it, vi } from "vitest";
+import { parseRideFilters } from "@/lib/rides/ride-filters";
+import { NaturalLanguageSearch } from "./natural-language-search";
 import { RideFilters } from "./ride-filters";
-import type { RideFilters as Filters } from "@/lib/rides/ride-filters";
 
-afterEach(cleanup);
+const push = vi.fn<(url: string) => void>();
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
 
-const noFilters: Filters = {
-  origin: null,
-  destination: null,
-  date: null,
-  dateTo: null,
-  timeAfter: null,
-  timeBefore: null,
-  departureAfter: null,
-  departureBefore: null,
-  sameGenderOnly: false,
-};
+afterEach(() => {
+  cleanup();
+  push.mockClear();
+  vi.unstubAllGlobals();
+});
 
 const cities = [{ id: 1, name_en: "Skopje", name_mk: "Скопје" }];
 
-function renderFilters(currentParams: string, filtersOpen: boolean, filters = noFilters) {
-  return render(
-    <RideFilters cities={cities} filters={filters} filtersOpen={filtersOpen}
-      currentParams={currentParams} naturalQuery="" searched interpretationParam={undefined}
-      genderUnavailable={false} />,
-  );
+function searchControls(params: URLSearchParams) {
+  const currentParams = params.toString();
+  const naturalQuery = params.get("q") ?? "";
+  return <>
+    <NaturalLanguageSearch currentParams={currentParams} initialQuery={naturalQuery} />
+    <RideFilters cities={cities} filters={parseRideFilters(Object.fromEntries(params))}
+      currentParams={currentParams} naturalQuery={naturalQuery} searched={params.get("search") === "1"}
+      interpretationParam={params.get("interpretation") ?? undefined} genderUnavailable={false} />
+  </>;
 }
 
-describe("RideFilters details panel", () => {
-  it("reopens the panel when a new search remounts it after the user collapsed it", () => {
-    const first = renderFilters("q=old&search=1&review=1", true);
-    const panel = first.container.querySelector("details")!;
-    expect(panel.hasAttribute("open")).toBe(true);
-    // Simulate the user collapsing the panel, then a second low-confidence search
-    // navigating with a review flag: the details element must be remounted, not reused.
-    panel.removeAttribute("open");
+it("reopens the collapsed filters with the next low-confidence search's suggestions", async () => {
+  vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json({ result: {
+    originId: null, destinationId: 1, departureAfter: null, departureBefore: null,
+    dateFrom: "2026-09-25", timeAfter: "16:00", requestedSeats: null, confidence: 0.3, warnings: [],
+  } })));
+  const { container, rerender } = render(searchControls(new URLSearchParams("q=from+Skopje&search=1&review=1&origin=1")));
+  const panel = () => container.querySelector("details")!;
+  expect(panel().open).toBe(true);
+  fireEvent.click(panel().querySelector("summary")!);
+  expect(panel().open).toBe(false);
 
-    const second = renderFilters("q=new&search=1&review=1", true);
-    const reopened = second.container.querySelector("details")!;
-    expect(reopened).not.toBe(panel);
-    expect(reopened.hasAttribute("open")).toBe(true);
-  });
+  fireEvent.change(screen.getByRole("textbox", { name: "Describe the ride you need" }), { target: { value: "Skopje Friday after 4" } });
+  fireEvent.click(screen.getByRole("button", { name: "Search" }));
+  await waitFor(() => expect(push).toHaveBeenCalledTimes(1));
+  const url = new URL(push.mock.calls[0][0], "https://example.test");
+  expect(url.pathname).toBe("/rides");
+  expect(url.searchParams.get("review")).toBe("1");
+  expect(url.searchParams.has("manual")).toBe(false);
 
-  it("keeps the panel closed for a confident search without the review flag", () => {
-    const { container } = renderFilters("q=ok&search=1", false);
-    expect(container.querySelector("details")!.hasAttribute("open")).toBe(false);
+  rerender(searchControls(url.searchParams));
+  expect(panel().open).toBe(true);
+  expect(Object.fromEntries(new FormData(panel().querySelector("form")!))).toMatchObject({
+    origin: "", destination: "1", date: "2026-09-25", timeAfter: "16:00",
   });
+});
+
+it("keeps the filters closed for a search with no review flag", () => {
+  const { container } = render(searchControls(new URLSearchParams("q=Skopje&search=1&destination=1")));
+  expect(container.querySelector("details")!.open).toBe(false);
 });
