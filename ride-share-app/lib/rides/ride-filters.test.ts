@@ -7,6 +7,7 @@ import {
   departureBoundsForFilters,
   manualFilterParams,
   matchesDepartureTime,
+  needsManualReview,
   parseRideFilters,
   searchResultParams,
   type RideFilters,
@@ -146,6 +147,20 @@ describe("outside working hours (17:00–09:00 overnight)", () => {
     ["2026-09-22T14:59:00Z", "16:59", false],
   ])("departure at %s (%s in Skopje) matches: %s", (departure, _, expected) => {
     expect(matchesDepartureTime(departure, filters)).toBe(expected);
+  });
+});
+
+describe("needsManualReview", () => {
+  it("flags low confidence and review-worthy warnings", () => {
+    expect(needsManualReview({ ...interpretation, confidence: 0.59 })).toBe(true);
+    expect(needsManualReview({ ...interpretation, warnings: [{ field: "origin", code: "ambiguous", message: "m" }] })).toBe(true);
+    expect(needsManualReview({ ...interpretation, warnings: [{ field: "departure", code: "needs_review", message: "m" }] })).toBe(true);
+  });
+
+  it("leaves confident, warning-free interpretations applied silently", () => {
+    expect(needsManualReview(interpretation)).toBe(false);
+    expect(needsManualReview({ ...interpretation, confidence: 0.6 })).toBe(false);
+    expect(needsManualReview({ ...interpretation, warnings: [{ field: "departure", code: "invalid_range", message: "m" }] })).toBe(false);
   });
 });
 

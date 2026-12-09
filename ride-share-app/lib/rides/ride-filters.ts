@@ -137,6 +137,17 @@ export function departureBoundsForFilters(
 const REPLACED_BY_SEARCH = ["origin", "destination", "date", "dateTo", "timeAfter", "timeBefore", "seats", "after", "before"];
 const SEARCH_STATE = ["q", "search", "interpretation", "manual"];
 
+export const LOW_CONFIDENCE_THRESHOLD = 0.6;
+
+// Low-confidence or ambiguous interpretations stay applied, but the prefilled
+// manual filter form opens so the user can review and refine them.
+export function needsManualReview(result: SearchQueryResult) {
+  return (
+    result.confidence < LOW_CONFIDENCE_THRESHOLD ||
+    result.warnings.some((warning) => warning.code === "needs_review" || warning.code === "ambiguous")
+  );
+}
+
 export function searchResultParams(
   current: URLSearchParams,
   query: string,

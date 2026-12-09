@@ -134,5 +134,113 @@
       "timeAfter": null,
       "timeBefore": null
     }
+  },
+  {
+    "name": "Typo in destination",
+    "text": "Skopje do Bitla utre",
+    "expected": {
+      "originId": 1,
+      "destinationId": 3,
+      "requestedSeats": null,
+      "departureAfter": "2026-09-21T22:00:00.000Z"
+    }
+  },
+  {
+    "name": "City nicknames as aliases",
+    "text": "od Shkup za Monastir",
+    "expected": {
+      "originId": 1,
+      "destinationId": 3,
+      "requestedSeats": null,
+      "departureAfter": null
+    }
+  },
+  {
+    "name": "This weekend range",
+    "text": "Skopje do Ohrid this weekend",
+    "expected": {
+      "originId": 1,
+      "destinationId": 8,
+      "requestedSeats": null,
+      "departureAfter": "2026-09-25T22:00:00.000Z",
+      "departureBefore": "2026-09-27T22:00:00.000Z"
+    }
+  },
+  {
+    "name": "Cyrillic between times",
+    "text": "Од Скопје за Велес утре од 8 до 12",
+    "expected": {
+      "originId": 1,
+      "destinationId": 7,
+      "requestedSeats": null,
+      "departureAfter": "2026-09-21T22:00:00.000Z",
+      "timeAfter": "08:00",
+      "timeBefore": "12:00"
+    }
+  },
+  {
+    "name": "Working hours on Friday",
+    "text": "Skopje za Stip vo rabotno vreme petok",
+    "expected": {
+      "originId": 1,
+      "destinationId": 6,
+      "requestedSeats": null,
+      "departureAfter": "2026-09-24T22:00:00.000Z",
+      "departureBefore": "2026-09-25T22:00:00.000Z",
+      "timeAfter": "09:00",
+      "timeBefore": "17:00"
+    }
+  },
+  {
+    "name": "Origin-only query",
+    "text": "Putuvam od Skopje utre",
+    "expected": {
+      "originId": 1,
+      "destinationId": null,
+      "requestedSeats": null,
+      "departureAfter": "2026-09-21T22:00:00.000Z"
+    }
+  },
+  {
+    "name": "Nonsense query stays empty",
+    "text": "zdravo kako si",
+    "expected": {
+      "originId": null,
+      "destinationId": null,
+      "requestedSeats": null,
+      "departureAfter": null
+    }
+  },
+  {
+    "name": "Latin without diacritics",
+    "text": "od Tetova za Veles utre",
+    "expected": {
+      "originId": 5,
+      "destinationId": 7,
+      "requestedSeats": null,
+      "departureAfter": "2026-09-21T22:00:00.000Z"
+    }
+  },
+  {
+    "name": "Seat count is noted but never filtered",
+    "text": "Skopje do Bitola utre za 4 pati",
+    "expected": {
+      "originId": 1,
+      "destinationId": 3,
+      "requestedSeats": null,
+      "departureAfter": "2026-09-21T22:00:00.000Z"
+    }
+  },
+  {
+    "name": "Overnight window",
+    "text": "Skopje za Bitola utre od 22 do 2",
+    "expected": {
+      "originId": 1,
+      "destinationId": 3,
+      "requestedSeats": null,
+      "departureAfter": "2026-09-21T22:00:00.000Z",
+      "timeAfter": "22:00",
+      "timeBefore": "02:00"
+    }
   }
 ]
