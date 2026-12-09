@@ -65,7 +65,8 @@ function SearchForm({ currentParams, initialQuery, recovery }: {
       }
 
       const params = searchResultParams(new URLSearchParams(currentParams), normalized, result.data);
-      if (needsManualReview(result.data)) params.set("manual", "1");
+      // "review" only auto-opens the prefilled form; "manual" stays reserved for Apply.
+      if (needsManualReview(result.data)) params.set("review", "1");
       router.push(`/rides?${params.toString()}`);
     } catch {
       setError("discovery.offline");

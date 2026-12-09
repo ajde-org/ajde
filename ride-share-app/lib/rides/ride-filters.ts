@@ -135,7 +135,7 @@ export function departureBoundsForFilters(
 
 // "seats" is legacy (bookings are always one seat) but still stripped from old URLs.
 const REPLACED_BY_SEARCH = ["origin", "destination", "date", "dateTo", "timeAfter", "timeBefore", "seats", "after", "before"];
-const SEARCH_STATE = ["q", "search", "interpretation", "manual"];
+const SEARCH_STATE = ["q", "search", "interpretation", "manual", "review"];
 
 export const LOW_CONFIDENCE_THRESHOLD = 0.6;
 

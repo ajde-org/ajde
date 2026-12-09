@@ -208,7 +208,10 @@
       "originId": null,
       "destinationId": null,
       "requestedSeats": null,
-      "departureAfter": null
+      "departureAfter": null,
+      "departureBefore": null,
+      "timeAfter": null,
+      "timeBefore": null
     }
   },
   {
@@ -223,7 +226,7 @@
   },
   {
     "name": "Seat count is noted but never filtered",
-    "text": "Skopje do Bitola utre za 4 pati",
+    "text": "Skopje do Bitola utre za 4 места",
     "expected": {
       "originId": 1,
       "destinationId": 3,
@@ -239,6 +242,7 @@
       "destinationId": 3,
       "requestedSeats": null,
       "departureAfter": "2026-09-21T22:00:00.000Z",
+      "departureBefore": "2026-09-22T22:00:00.000Z",
       "timeAfter": "22:00",
       "timeBefore": "02:00"
     }

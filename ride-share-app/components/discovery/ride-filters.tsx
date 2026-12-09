@@ -16,10 +16,12 @@ export function RideFilters({ cities, filters, filtersOpen, currentParams, natur
   genderUnavailable: boolean;
 }) {
   const { locale, t } = useI18n();
+  // The details element is keyed on currentParams so a new search remounts it and
+  // re-applies open, even after the user collapsed it manually.
   return <>
-    <details className="filter-options mt-6 px-6 py-4" open={filtersOpen}>
+    <details key={currentParams} className="filter-options mt-6 px-6 py-4" open={filtersOpen}>
       <summary>{t("discovery.filters")}</summary>
-      <form key={currentParams} aria-label={t("discovery.filterLabel")} className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+      <form aria-label={t("discovery.filterLabel")} className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
         {naturalQuery ? <input type="hidden" name="q" value={naturalQuery} /> : null}
         {searched ? <input type="hidden" name="search" value="1" /> : null}
         {interpretationParam ? <input type="hidden" name="interpretation" value={interpretationParam} /> : null}

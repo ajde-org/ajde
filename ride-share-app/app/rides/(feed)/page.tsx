@@ -52,9 +52,10 @@ async function RideFeedContent({ rawParams }: { rawParams: Record<string, string
   const genderUnavailable = filters.sameGenderOnly && !passengerGender;
   const cityNames = new Map((cities ?? []).map((city) => [city.id, localizedName(city, locale)]));
   // An AI search already shows its interpretation above, so its filters start collapsed and
-  // can be expanded to refine. Manually applied or hand-entered filters stay visible.
+  // can be expanded to refine. Manually applied or hand-entered filters stay visible, and a
+  // low-confidence interpretation (review=1) opens the prefilled form for the user to check.
   const hasFilters = Boolean(filters.origin || filters.destination || filters.date || filters.dateTo || filters.timeAfter || filters.timeBefore || filters.sameGenderOnly);
-  const filtersOpen = firstParam(rawParams.manual) === "1" || (hasFilters && firstParam(rawParams.search) !== "1");
+  const filtersOpen = firstParam(rawParams.manual) === "1" || firstParam(rawParams.review) === "1" || (hasFilters && firstParam(rawParams.search) !== "1");
 
   return (
     <>
