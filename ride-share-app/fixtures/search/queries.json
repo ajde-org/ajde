@@ -246,5 +246,99 @@
       "timeAfter": "22:00",
       "timeBefore": "02:00"
     }
+  },
+  {
+    "name": "Typo in origin city",
+    "text": "od Skopje za Velos utre",
+    "expected": {
+      "originId": 1,
+      "destinationId": 7,
+      "requestedSeats": null,
+      "departureAfter": "2026-09-21T22:00:00.000Z"
+    }
+  },
+  {
+    "name": "Typo in Kumanovo",
+    "text": "Do Kumonovo utre",
+    "expected": {
+      "originId": null,
+      "destinationId": 2,
+      "requestedSeats": null,
+      "departureAfter": "2026-09-21T22:00:00.000Z"
+    }
+  },
+  {
+    "name": "Nickname Shkup to Ohrid",
+    "text": "od Shkup za Ohrid utre",
+    "expected": {
+      "originId": 1,
+      "destinationId": 8,
+      "requestedSeats": null,
+      "departureAfter": "2026-09-21T22:00:00.000Z"
+    }
+  },
+  {
+    "name": "Nickname Monastir reversed route",
+    "text": "Monastir do Skopje",
+    "expected": {
+      "originId": 3,
+      "destinationId": 1,
+      "requestedSeats": null,
+      "departureAfter": null
+    }
+  },
+  {
+    "name": "Origin-only query to Veles",
+    "text": "Putuvam od Veles utre",
+    "expected": {
+      "originId": 7,
+      "destinationId": null,
+      "requestedSeats": null,
+      "departureAfter": "2026-09-21T22:00:00.000Z"
+    }
+  },
+  {
+    "name": "Vague small talk stays empty",
+    "text": "Dobar den, sakam da popijeme kafe",
+    "expected": {
+      "originId": null,
+      "destinationId": null,
+      "requestedSeats": null,
+      "departureAfter": null,
+      "departureBefore": null,
+      "timeAfter": null,
+      "timeBefore": null
+    }
+  },
+  {
+    "name": "Mixed scripts in one query",
+    "text": "od Skopje za Veles утре",
+    "expected": {
+      "originId": 1,
+      "destinationId": 7,
+      "requestedSeats": null,
+      "departureAfter": "2026-09-21T22:00:00.000Z"
+    }
+  },
+  {
+    "name": "Mixed language with English weekend",
+    "text": "Baram prevoz od Skopje za Ohrid this weekend",
+    "expected": {
+      "originId": 1,
+      "destinationId": 8,
+      "requestedSeats": null,
+      "departureAfter": "2026-09-25T22:00:00.000Z",
+      "departureBefore": "2026-09-27T22:00:00.000Z"
+    }
+  },
+  {
+    "name": "Weekday date in Cyrillic",
+    "text": "Скопје до Велес во среда",
+    "expected": {
+      "originId": 1,
+      "destinationId": 7,
+      "requestedSeats": null,
+      "departureAfter": "2026-09-22T22:00:00.000Z"
+    }
   }
 ]
