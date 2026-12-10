@@ -29,8 +29,8 @@ async function main() {
   }
   const [operations, usage, events, policy] = await Promise.all([
     rows("ai_operations", "admitted_at", "id,user_id,feature,policy_group,admitted_at"),
-    rows("ai_provider_usage", "recorded_at", "operation_id,feature,estimated_cost_usd,input_tokens,cached_input_tokens,output_tokens,recorded_at"),
-    rows("ai_request_events", "recorded_at", "user_id,feature,outcome,reason,duration_ms,recorded_at"),
+    rows("ai_provider_usage", "recorded_at", "operation_id,feature,outcome,estimated_cost_usd,input_tokens,cached_input_tokens,output_tokens,recorded_at"),
+    rows("ai_request_events", "recorded_at", "operation_id,user_id,feature,outcome,reason,duration_ms,recorded_at"),
     client.from("ai_policy_versions").select("policy_group,effective_at,configuration").order("effective_at").limit(1000).abortSignal(AbortSignal.timeout(15000)),
   ]);
   if (policy.error || !policy.data || policy.data.length >= 1000) throw new Error("Policy history unavailable or truncated");

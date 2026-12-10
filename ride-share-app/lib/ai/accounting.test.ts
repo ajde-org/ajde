@@ -47,7 +47,8 @@ it("does not repeat paid execution when accounting fails", async () => {
   const transport = vi.fn().mockImplementation(async () => Response.json(response)); vi.stubGlobal("fetch", transport);
   const result = await aiOperationStorage.run(context(), () => aiProviderFetch("https://api.openai.com/v1/responses", { body: '{"model":"gpt-5.4-mini"}' }));
   expect(result.ok).toBe(true); expect(transport).toHaveBeenCalledTimes(1); expect(mocks.insert).toHaveBeenCalledTimes(1);
-  expect(log).toHaveBeenCalled(); expect(JSON.stringify(log.mock.calls)).not.toContain("private accounting details"); log.mockRestore();
+  expect(log).toHaveBeenCalledExactlyOnceWith("AI usage accounting failed", { feature: "parse" });
+  log.mockRestore();
 });
 it("writes unique call IDs for separate rounds", async () => {
   await recordProviderUsage(context(), response.model, response, 12, "completed");

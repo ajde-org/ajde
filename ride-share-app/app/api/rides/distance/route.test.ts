@@ -1,9 +1,9 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
-const db = vi.hoisted(() => ({ userId: "driver" as string | null, grant: true, rpc: vi.fn(), userRpc: vi.fn(), error: false }));
+const db = vi.hoisted(() => ({ userId: "driver" as string | null, grant: true, rpc: vi.fn(), userRpc: vi.fn(), error: false, profileError: false }));
 vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({
   auth: { getUser: async () => ({ data: { user: db.userId ? { id: db.userId, email: "test@students.finki.ukim.mk" } : null } }) },
-  from: (table: string) => table === "profiles" ? { select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: { full_name: "Test", photo_url: "photo", university: "UKIM" }, error: null }) }) }) } : ({ select: async () => ({ data: [
+  from: (table: string) => table === "profiles" ? { select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: { full_name: "Test", photo_url: "photo", university: "UKIM" }, error: db.profileError ? { message: "private DB error" } : null }) }) }) } : ({ select: async () => ({ data: [
     { id: 1, name_en: "Skopje", name_mk: "Скопје", lat: 41.99646, lng: 21.43141 },
     { id: 3, name_en: "Bitola", name_mk: "Битола", lat: 41.03226, lng: 21.33553 },
   ], error: db.error ? { message: "offline" } : null }) }),
@@ -16,7 +16,7 @@ vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: () => ({ from: () =>
 }), rpc: db.rpc }) }));
 import { POST } from "./route";
 const request = (body: unknown = { originCity: "Skopje", destinationCity: "Bitola" }) => new Request("http://localhost/api/rides/distance", { method: "POST", body: JSON.stringify(body) });
-beforeEach(() => { db.userId = "driver"; db.grant = true; db.error = false; db.userRpc.mockReset(); db.rpc.mockReset().mockImplementation(async () => ({ data: { status: db.grant ? "granted" : "busy" }, error: null })); vi.unstubAllGlobals(); });
+beforeEach(() => { db.userId = "driver"; db.grant = true; db.error = false; db.profileError = false; db.userRpc.mockReset(); db.rpc.mockReset().mockImplementation(async () => ({ data: { status: db.grant ? "granted" : "busy" }, error: null })); vi.unstubAllGlobals(); });
 afterEach(() => { vi.unstubAllEnvs(); vi.restoreAllMocks(); vi.useRealTimers(); });
 it("accepts two city-name strings, resolves catalog coordinates and returns road kilometres", async () => {
   const transport = vi.fn<typeof fetch>().mockResolvedValue(Response.json({ code: "Ok", routes: [{ distance: 174255.6, duration: 9000 }] }));
@@ -77,6 +77,17 @@ it("preserves the routing permit denial retry body and header", async () => {
   expect(response.headers.get("Retry-After")).toBe("2");
   expect(await response.json()).toEqual({ error: "Waiting for the routing service.", retryAfterMs: 1300 });
   expect(transport).not.toHaveBeenCalled();
+});
+
+it("preserves the unavailable response when the student profile cannot be verified", async () => {
+  db.profileError = true;
+  const body = request();
+  const readBody = vi.spyOn(body, "json");
+  const response = await POST(body);
+  expect(response.status).toBe(503);
+  expect(await response.json()).toEqual({ error: "Profile access could not be verified." });
+  expect(readBody).not.toHaveBeenCalled();
+  expect(db.rpc).not.toHaveBeenCalled();
 });
 
 it("does not request routing when canonical cities are unavailable", async () => {

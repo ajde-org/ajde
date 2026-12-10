@@ -3,8 +3,8 @@ import type { Tables } from "@/lib/supabase/database.types";
 
 export type AiReportData = {
   operations: Pick<Tables<"ai_operations">, "id" | "user_id" | "feature" | "policy_group" | "admitted_at">[];
-  usage: Pick<Tables<"ai_provider_usage">, "operation_id" | "feature" | "estimated_cost_usd" | "input_tokens" | "cached_input_tokens" | "output_tokens" | "recorded_at">[];
-  events: Pick<Tables<"ai_request_events">, "user_id" | "feature" | "outcome" | "reason" | "duration_ms" | "recorded_at">[];
+  usage: Pick<Tables<"ai_provider_usage">, "operation_id" | "feature" | "outcome" | "estimated_cost_usd" | "input_tokens" | "cached_input_tokens" | "output_tokens" | "recorded_at">[];
+  events: Pick<Tables<"ai_request_events">, "operation_id" | "user_id" | "feature" | "outcome" | "reason" | "duration_ms" | "recorded_at">[];
   policies: Tables<"ai_policy_versions">[];
 };
 const logStart = "<!-- AI_REVIEW_LOG_START -->";
@@ -17,6 +17,8 @@ export function preserveAiReviewLog(previous?: string) {
 }
 const money = (value: number) => `$${value.toFixed(6)}`;
 const count = (values: number[]) => values.reduce((sum, value) => sum + value, 0);
+const rate = (numerator: number, denominator: number) =>
+  `${numerator} / ${denominator} (${denominator ? `${(100 * numerator / denominator).toFixed(1)}%` : "no recorded data"})`;
 function percentile(values: number[], p: number) {
   if (!values.length) return "insufficient data";
   const sorted = [...values].sort((a, b) => a - b);
@@ -33,7 +35,12 @@ function period(data: AiReportData, start: number, end: number) {
   const missingOperations = operations.filter(row => !measured.has(row.id)).length;
   const knownCost = count(usage.map(row => row.estimated_cost_usd ?? 0));
   const denied = events.filter(row => row.outcome === "denied");
-  return { operations, usage, events, unknownCalls, missingOperations, knownCost, denied };
+  const providerErrors = usage.filter(row => row.outcome === "provider_error").length;
+  const terminal = events.filter(row => row.operation_id !== null && ["completed", "failed", "timeout", "cancelled"].includes(row.outcome));
+  const failed = terminal.filter(row => row.outcome === "failed").length;
+  const timeouts = terminal.filter(row => row.outcome === "timeout").length;
+  const cancellations = terminal.filter(row => row.outcome === "cancelled").length;
+  return { operations, usage, events, unknownCalls, missingOperations, knownCost, denied, providerErrors, terminalCount: terminal.length, failed, timeouts, cancellations };
 }
 
 export function buildAiUsageReport(data: AiReportData, options: { days: number; generatedAt: Date; collectionStartedAt?: Date; previous?: string; local?: boolean }) {
@@ -92,6 +99,13 @@ export function buildAiUsageReport(data: AiReportData, options: { days: number; 
     `Recorded denials: ${current.denied.length} current / ${previous.denied.length} previous.`);
   if (covered && previous.operations.length > 0) lines.push(`Admission change: ${((current.operations.length / previous.operations.length - 1) * 100).toFixed(1)}%.`);
   else lines.push("Admission percentage change: insufficient data.");
+  lines.push("", "## Recorded reliability", "",
+    "Provider error rate counts `provider_error` out of all recorded provider attempts. Operation failure rate counts `failed` out of recorded admitted terminal events (`completed`, `failed`, `timeout`, `cancelled` with an operation ID). Timeouts and cancellations are counted separately, not as operation failures.",
+    "", "| Period | Provider errors / recorded attempts | Operation failures / recorded admitted terminal events | Operation timeouts | Operation cancellations |",
+    "| --- | ---: | ---: | ---: | ---: |");
+  for (const [label, stats] of [["Current", current], ["Previous", previous]] as const) {
+    lines.push(`| ${label} | ${rate(stats.providerErrors, stats.usage.length)} | ${rate(stats.failed, stats.terminalCount)} | ${stats.timeouts} | ${stats.cancellations} |`);
+  }
   lines.push("", "## Tracked policy values and effective dates", "", "| Group | Effective at (UTC) | Configuration |", "| --- | --- | --- |");
   for (const policy of [...data.policies].filter(row => Date.parse(row.effective_at) < end).sort((a,b) => Date.parse(a.effective_at) - Date.parse(b.effective_at))) {
     lines.push(`| ${policy.policy_group === "explanation" ? "explanation" : "explicit"} | ${new Date(policy.effective_at).toISOString()} | ${JSON.stringify(policy.configuration).replaceAll("|", "\\|")} |`);

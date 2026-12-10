@@ -7,31 +7,14 @@ import {
   SearchParserError,
   type SearchLocationCandidate,
 } from "@/lib/ai/parse-search-query";
-import { isAllowedStudentEmail } from "@/lib/auth/email-domain";
-import { createClient } from "@/lib/supabase/server";
+import { studentApiContext } from "@/lib/auth/student-api-auth";
 
 const requestSchema = z.object({ query: z.string().trim().min(2).max(300) });
 
 async function handlePost(request: Request) {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (!user) return Response.json({ error: "Sign in before searching." }, { status: 401 });
-  if (!user.email || !isAllowedStudentEmail(user.email)) {
-    return Response.json({ error: "Use an approved student account." }, { status: 403 });
-  }
-
-  const { data: profile, error: profileError } = await supabase
-    .from("profiles")
-    .select("full_name, photo_url, university")
-    .eq("id", user.id)
-    .maybeSingle();
-  if (profileError) return Response.json({ error: "Profile access could not be verified." }, { status: 500 });
-  if (!profile?.full_name.trim() || !profile.photo_url.trim() || !profile.university.trim()) {
-    return Response.json({ error: "Complete onboarding before searching." }, { status: 403 });
-  }
+  const context = await studentApiContext("searching");
+  if (context instanceof Response) return context;
+  const { supabase, user } = context;
 
   let body: unknown;
   try {
