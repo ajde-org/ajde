@@ -1,7 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
-vi.mock("@/lib/ai/operation", async original => ({ ...await original<typeof import("@/lib/ai/operation")>(), runAiOperation: async (_options: unknown, work: () => Promise<unknown>) => work() }));
-const stubs = vi.hoisted(() => ({ read: vi.fn(), createClient: vi.fn(), auth: vi.fn(), from: vi.fn(), storage: vi.fn(), parse: vi.fn() }));
+vi.mock("@/lib/ai/operation", async original => ({ ...await original<typeof import("@/lib/ai/operation")>(), runAiOperation: stubs.admit }));
+const stubs = vi.hoisted(() => ({
+  admit: vi.fn(async (_options: unknown, work: () => Promise<unknown>) => work()), profile: vi.fn(),
+  read: vi.fn(), createClient: vi.fn(), auth: vi.fn(), from: vi.fn(), storage: vi.fn(), parse: vi.fn() }));
 vi.mock("@/lib/supabase/server", () => ({ createClient: stubs.createClient }));
 vi.mock("@/lib/ai/read-screenshot", async importOriginal => ({ ...(await importOriginal<typeof import("@/lib/ai/read-screenshot")>()), readScreenshot: stubs.read }));
 vi.mock("@/lib/ai/parse-ride-post", () => ({ parseRidePost: stubs.parse }));
@@ -9,6 +11,7 @@ vi.mock("@/lib/ai/parse-ride-post", () => ({ parseRidePost: stubs.parse }));
 import { POST } from "./route";
 import { ScreenshotReaderError } from "@/lib/ai/read-screenshot";
 import { MAX_SCREENSHOT_BYTES } from "@/lib/ai/screenshot-contract";
+const completeProfile = { full_name: "Student", photo_url: "/photo", university: "University" };
 const posts = [{ text: "Bitola - Skopje utre 08:30", kind: "offer", confidence: 0.9 }];
 const request = () => {
   const form = new FormData();
@@ -18,7 +21,13 @@ const request = () => {
 beforeEach(() => {
   vi.resetAllMocks();
   vi.stubEnv("AI_IMPORT_PIPELINE_ENABLED", "true");
-  stubs.auth.mockResolvedValue({ data: { user: { id: "driver" } } });
+  vi.stubEnv("STUDENT_EMAIL_DOMAINS", "students.example");
+  stubs.auth.mockResolvedValue({ data: { user: { id: "driver", email: "student@students.example" } } });
+  stubs.profile.mockResolvedValue({ data: completeProfile, error: null });
+  stubs.from.mockImplementation((table: string) => {
+    if (table !== "profiles") throw new Error(`Unexpected table: ${table}`);
+    return { select: () => ({ eq: () => ({ maybeSingle: stubs.profile }) }) };
+  });
   stubs.createClient.mockResolvedValue({ auth: { getUser: stubs.auth }, from: stubs.from, storage: { from: stubs.storage } });
   stubs.read.mockResolvedValue({ posts });
 });
@@ -32,15 +41,30 @@ describe("screenshot endpoint", () => {
     expect(response.status).toBe(404);
     expect(body).not.toHaveBeenCalled();
     expect(stubs.createClient).not.toHaveBeenCalled();
+    expect(stubs.admit).not.toHaveBeenCalled();
     expect(stubs.read).not.toHaveBeenCalled();
   });
 
-  it("requires authentication before reading a multipart body", async () => {
-    stubs.auth.mockResolvedValue({ data: { user: null } });
+  it.each([
+    ["anonymous", 401, "Sign in before importing a screenshot."],
+    ["unapproved", 403, "Use an approved student account."],
+    ["full_name", 403, "Complete onboarding before importing a screenshot."],
+    ["photo_url", 403, "Complete onboarding before importing a screenshot."],
+    ["university", 403, "Complete onboarding before importing a screenshot."],
+    ["profile read failure", 500, "Profile access could not be verified."],
+  ] as const)("denies %s before reading multipart data or spending allowance", async (kind, status, error) => {
+    if (kind === "anonymous") stubs.auth.mockResolvedValue({ data: { user: null } });
+    else if (kind === "unapproved") stubs.auth.mockResolvedValue({ data: { user: { id: "driver", email: "user@other.example" } } });
+    else if (kind === "profile read failure") stubs.profile.mockResolvedValue({ data: completeProfile, error: { message: "private DB error" } });
+    else stubs.profile.mockResolvedValue({ data: { ...completeProfile, [kind]: " \t " }, error: null });
     const upload = request();
     const body = vi.spyOn(upload, "formData");
-    expect((await POST(upload)).status).toBe(401);
+    const response = await POST(upload);
+    expect(response.status).toBe(status);
+    expect(await response.json()).toEqual({ error });
+    expect(stubs.from.mock.calls).toEqual(status === 401 || kind === "unapproved" ? [] : [["profiles"]]);
     expect(body).not.toHaveBeenCalled();
+    expect(stubs.admit).not.toHaveBeenCalled();
     expect(stubs.read).not.toHaveBeenCalled();
   });
 
@@ -49,8 +73,9 @@ describe("screenshot endpoint", () => {
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({ posts });
     expect(response.headers.get("Cache-Control")).toBe("no-store");
+    expect(stubs.admit).toHaveBeenCalledOnce();
     expect(stubs.read).toHaveBeenCalledWith({ bytes: new Uint8Array([1, 2, 3]), mimeType: "image/png" });
-    expect(stubs.from).not.toHaveBeenCalled();
+    expect(stubs.from.mock.calls).toEqual([["profiles"]]);
     expect(stubs.storage).not.toHaveBeenCalled();
     expect(stubs.parse).not.toHaveBeenCalled();
   });
@@ -102,7 +127,7 @@ describe("screenshot endpoint", () => {
     const response = await POST(request());
     expect(response.status).toBe(status);
     expect(await response.json()).toEqual({ error: message, code });
-    expect(stubs.from).not.toHaveBeenCalled();
+    expect(stubs.from.mock.calls).toEqual([["profiles"]]);
     expect(stubs.storage).not.toHaveBeenCalled();
   });
 

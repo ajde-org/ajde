@@ -5,13 +5,18 @@ vi.mock("openai", () => ({ default: class { responses = { parse: service.model }
 // The routing permit is server-only: it is taken with the service-role client, never the user's.
 vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: () => ({ rpc: service.rpc }) }));
 vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({
-  auth: { getUser: async () => ({ data: { user: { id: "driver" } } }) },
+  auth: { getUser: async () => ({ data: { user: { id: "driver", email: "student@students.example" } } }) },
   rpc: service.userRpc,
-  from: (table: string) => table === "imports" ? { insert: service.insert } : table === "rides" ? service.rides() : {
-    select: async () => ({ data: table === "cities" ? [
-      { id: 1, name_en: "Skopje", name_mk: "Скопје", aliases: [], lat: 41.99646, lng: 21.43141 },
-      { id: 2, name_en: "Veles", name_mk: "Велес", aliases: [], lat: 41.71556, lng: 21.77556 },
-    ] : [], error: null }),
+  from: (table: string) => {
+    if (table === "profiles") return { select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: { full_name: "Student", photo_url: "/photo", university: "University" }, error: null }) }) }) };
+    if (table === "imports") return { insert: service.insert };
+    if (table === "rides") return service.rides();
+    return {
+      select: async () => ({ data: table === "cities" ? [
+        { id: 1, name_en: "Skopje", name_mk: "Скопје", aliases: [], lat: 41.99646, lng: 21.43141 },
+        { id: 2, name_en: "Veles", name_mk: "Велес", aliases: [], lat: 41.71556, lng: 21.77556 },
+      ] : [], error: null }),
+    };
   },
 }) }));
 import { emptyOfferDraft } from "@/lib/rides/offer-interpretation";
@@ -21,6 +26,7 @@ import { POST as readScreenshotPost } from "./screenshot/route";
 
 beforeEach(() => {
   vi.resetAllMocks();
+  vi.stubEnv("STUDENT_EMAIL_DOMAINS", "students.example");
   vi.stubEnv("OPENAI_API_KEY", "test-key-not-a-credential");
   vi.stubEnv("AI_IMPORT_PIPELINE_ENABLED", "true");
   service.rpc.mockResolvedValue({ data: { status: "granted" }, error: null });
