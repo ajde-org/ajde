@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 
+import { needsManualReview } from "@/lib/rides/ride-filters";
+
 import {
   parseSearchQuery,
   SearchParserError,
@@ -82,6 +84,22 @@ describe("natural-language search parsing", () => {
     });
     expect(result.originId).toBe(1);
     expect(result.destinationId).toBe(3);
+  });
+
+  it.each([
+    { kind: "pickup point", originConfidence: 0.3, destinationConfidence: 0.8 },
+    { kind: "city", originConfidence: 0.8, destinationConfidence: 0.3 },
+  ])("keeps matched cities but requires review for an uncertain $kind match", async ({ originConfidence, destinationConfidence }) => {
+    const result = await parseSearchQuery("from Mavrovk to Bitla", {
+      candidates,
+      modelRunner: async () => ({ ...baseOutput, originText: "Mavrovk", destinationText: "Bitla" }),
+      locationFallback: async (raw) => raw === "Mavrovk"
+        ? { kind: "pickup_point", candidateId: 11, confidence: originConfidence }
+        : { kind: "city", candidateId: 3, confidence: destinationConfidence },
+    });
+
+    expect(result).toMatchObject({ originId: 1, destinationId: 3, confidence: 0.3, warnings: [] });
+    expect(needsManualReview(result)).toBe(true);
   });
 
   it("keeps unknown locations null and adds a review warning", async () => {

@@ -51,10 +51,6 @@ async function RideFeedContent({ rawParams }: { rawParams: Record<string, string
   const passengerGender = usableDiscoveryGender(passengerProfile?.gender);
   const genderUnavailable = filters.sameGenderOnly && !passengerGender;
   const cityNames = new Map((cities ?? []).map((city) => [city.id, localizedName(city, locale)]));
-  // An AI search already shows its interpretation above, so its filters start collapsed and
-  // can be expanded to refine. Manually applied or hand-entered filters stay visible.
-  const hasFilters = Boolean(filters.origin || filters.destination || filters.date || filters.dateTo || filters.timeAfter || filters.timeBefore || filters.sameGenderOnly);
-  const filtersOpen = firstParam(rawParams.manual) === "1" || (hasFilters && firstParam(rawParams.search) !== "1");
 
   return (
     <>
@@ -67,7 +63,7 @@ async function RideFeedContent({ rawParams }: { rawParams: Record<string, string
           />
         ) : null}
 
-        <RideFilters cities={cities ?? []} filters={filters} filtersOpen={filtersOpen}
+        <RideFilters cities={cities ?? []} filters={filters}
           currentParams={currentParams} naturalQuery={naturalQuery}
           searched={firstParam(rawParams.search) === "1"}
           interpretationParam={firstParam(rawParams.interpretation)}

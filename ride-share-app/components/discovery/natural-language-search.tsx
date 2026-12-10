@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { type FormEvent, useState } from "react";
 
 import { searchQueryResultSchema } from "@/lib/ai/search-query-schema";
-import { clearSearchParams, searchResultParams } from "@/lib/rides/ride-filters";
+import { clearSearchParams, needsManualReview, searchResultParams } from "@/lib/rides/ride-filters";
 
 export function NaturalLanguageSearch({
   currentParams,
@@ -65,6 +65,8 @@ function SearchForm({ currentParams, initialQuery, recovery }: {
       }
 
       const params = searchResultParams(new URLSearchParams(currentParams), normalized, result.data);
+      // "review" only auto-opens the prefilled form; "manual" stays reserved for Apply.
+      if (needsManualReview(result.data)) params.set("review", "1");
       router.push(`/rides?${params.toString()}`);
     } catch {
       setError("discovery.offline");

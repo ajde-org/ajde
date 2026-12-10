@@ -140,17 +140,17 @@ export async function parseSearchQuery(
     (warning) =>
       warning.field !== 'seats' && !(dateless && warning.field === 'departure'),
   );
-  const [originId, destinationId] = await Promise.all([
-    resolveCityId(
+  const [origin, destination] = await Promise.all([
+    resolveSearchCity(
       'origin',
-      modelOutput.data.originText,
+      output.originText,
       context.candidates,
       context.locationFallback,
       warnings,
     ),
-    resolveCityId(
+    resolveSearchCity(
       'destination',
-      modelOutput.data.destinationText,
+      output.destinationText,
       context.candidates,
       context.locationFallback,
       warnings,
@@ -163,8 +163,8 @@ export async function parseSearchQuery(
   );
 
   const result = searchQueryResultSchema.safeParse({
-    originId,
-    destinationId,
+    originId: origin?.id ?? null,
+    destinationId: destination?.id ?? null,
     departureAfter: bounds.after,
     departureBefore: bounds.before,
     dateFrom: output.dateLocal,
@@ -172,7 +172,7 @@ export async function parseSearchQuery(
     timeAfter: bounds.timeAfter,
     timeBefore: bounds.timeBefore,
     requestedSeats: null,
-    confidence: modelOutput.data.confidence,
+    confidence: Math.min(output.confidence, origin?.modelConfidence ?? 1, destination?.modelConfidence ?? 1),
     warnings,
   });
   if (!result.success) {
@@ -184,7 +184,7 @@ export async function parseSearchQuery(
   return result.data;
 }
 
-async function resolveCityId(
+async function resolveSearchCity(
   field: 'origin' | 'destination',
   raw: string | null,
   candidates: readonly SearchLocationCandidate[],
@@ -201,13 +201,14 @@ async function resolveCityId(
     });
     return null;
   }
-  if (resolution.kind === 'city') return resolution.id;
+  const modelConfidence = resolution.resolution === 'model' ? resolution.confidence : undefined;
+  if (resolution.kind === 'city') return { id: resolution.id, modelConfidence };
 
   const pickup = candidates.find(
     (candidate) =>
       candidate.kind === 'pickup_point' && candidate.id === resolution.id,
   );
-  if (pickup?.cityId) return pickup.cityId;
+  if (pickup?.cityId) return { id: pickup.cityId, modelConfidence };
   warnings.push({
     field,
     code: 'needs_review',
