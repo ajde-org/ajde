@@ -7,7 +7,7 @@ import { aiImportPipelineEnabled } from "@/lib/ai/import-pipeline-config";
 import { checkRideDraft } from "@/lib/ai/check-ride-draft";
 import { createRideCheckTools } from "@/lib/ai/ride-check-tools";
 import type { RideCheckMetadata } from "@/lib/ai/ride-check-contract";
-import { createClient } from "@/lib/supabase/server";
+import { studentApiContext } from "@/lib/auth/student-api-auth";
 
 const requestSchema = z.object({
   screenshotRequestId: z.uuid().optional(),
@@ -16,14 +16,9 @@ const requestSchema = z.object({
 });
 
 async function handlePost(request: Request) {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (!user) {
-    return Response.json({ error: "Sign in before importing a ride." }, { status: 401 });
-  }
+  const context = await studentApiContext("importing a ride");
+  if (context instanceof Response) return context;
+  const { supabase, user } = context;
 
   let body: unknown;
   try {

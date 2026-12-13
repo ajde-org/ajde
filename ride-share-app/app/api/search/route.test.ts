@@ -11,6 +11,22 @@ afterEach(() => {
   vi.resetAllMocks();
 });
 
+it("keeps a profile read failure generic and stops before reading the search query", async () => {
+  vi.stubEnv("STUDENT_EMAIL_DOMAINS", "students.example");
+  const from = vi.fn(() => ({ select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: null, error: { message: "private DB error" } }) }) }) }));
+  vi.mocked(createClient).mockResolvedValue({
+    auth: { getUser: async () => ({ data: { user: { id: "student", email: "student@students.example" } } }) },
+    from,
+  } as unknown as Awaited<ReturnType<typeof createClient>>);
+  const request = new Request("http://localhost/api/search", { method: "POST" });
+  const readBody = vi.spyOn(request, "json");
+  const response = await POST(request);
+  expect(response.status).toBe(500);
+  expect(await response.json()).toEqual({ error: "Profile access could not be verified." });
+  expect(readBody).not.toHaveBeenCalled();
+  expect(from.mock.calls).toEqual([["profiles"]]);
+});
+
 it("searches for rides using the project key when the shell configures another provider", async () => {
   vi.stubEnv("AJDE_OPENAI_API_KEY", "project-test-key");
   vi.stubEnv("OPENAI_API_KEY", "other-test-key");

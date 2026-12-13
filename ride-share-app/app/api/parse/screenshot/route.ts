@@ -3,15 +3,15 @@ import { aiImportPipelineEnabled } from "@/lib/ai/import-pipeline-config";
 import { withAiAllowance, runAiOperation, aiOperationFailure } from "@/lib/ai/operation";
 import { readScreenshot, ScreenshotReaderError } from "@/lib/ai/read-screenshot";
 import { isSupportedScreenshot } from "@/lib/ai/screenshot-contract";
-import { createClient } from "@/lib/supabase/server";
+import { studentApiContext } from "@/lib/auth/student-api-auth";
 
 async function handlePost(request: Request) {
   // The server flag is authoritative, including for a stale enabled browser.
   if (!aiImportPipelineEnabled()) return Response.json({ error: "Screenshot import is unavailable.", code: "feature_unavailable" }, { status: 404 });
 
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return Response.json({ error: "Sign in before importing a screenshot." }, { status: 401 });
+  const context = await studentApiContext("importing a screenshot");
+  if (context instanceof Response) return context;
+  const { supabase, user } = context;
 
   if (!request.headers.get("content-type")?.toLowerCase().startsWith("multipart/form-data")) {
     return Response.json({ error: "Send one screenshot as multipart form data in the image field.", code: "invalid_input" }, { status: 400 });

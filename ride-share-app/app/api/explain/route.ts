@@ -8,29 +8,13 @@ import {
   explainRequestSchema,
   explanationRideMatchesContext,
 } from "@/lib/ai/explain-match-schema";
-import { isAllowedStudentEmail } from "@/lib/auth/email-domain";
-import { createClient } from "@/lib/supabase/server";
+import { studentApiContext } from "@/lib/auth/student-api-auth";
 
 export async function POST(request: Request) {
   const locale = await getLocale();
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return Response.json({ error: "Sign in before requesting explanations." }, { status: 401 });
-  if (!user.email || !isAllowedStudentEmail(user.email)) {
-    return Response.json({ error: "Use an approved student account." }, { status: 403 });
-  }
-
-  const { data: profile, error: profileError } = await supabase
-    .from("profiles")
-    .select("full_name, photo_url, university")
-    .eq("id", user.id)
-    .maybeSingle();
-  if (profileError) return Response.json({ error: "Profile access could not be verified." }, { status: 500 });
-  if (!profile?.full_name.trim() || !profile.photo_url.trim() || !profile.university.trim()) {
-    return Response.json({ error: "Complete onboarding before requesting explanations." }, { status: 403 });
-  }
+  const context = await studentApiContext("requesting explanations");
+  if (context instanceof Response) return context;
+  const { supabase } = context;
 
   let body: unknown;
   try {

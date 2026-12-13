@@ -31,8 +31,8 @@ export async function recordProviderUsage(context: AiOperationContext, requested
       user_id: context.userId, feature: context.feature, requested_model: requestedModel,
       ...providerUsage(response), duration_ms: Math.max(0, Math.round(durationMs)), outcome, price_version: AI_PRICE_VERSION };
     const { error } = await createAdminClient().from("ai_provider_usage").insert(record).abortSignal(AbortSignal.timeout(5000));
-    if (error) console.error("AI usage accounting failed", { operationId: context.operationId, feature: context.feature });
-  } catch { console.error("AI usage accounting failed", { operationId: context.operationId, feature: context.feature }); }
+    if (error) console.error("AI usage accounting failed", { feature: context.feature });
+  } catch { console.error("AI usage accounting failed", { feature: context.feature }); }
 }
 
 export async function recordAiEvent(event: TablesInsert<"ai_request_events">) {

@@ -1,6 +1,7 @@
 # How the AI works
 
-Detail behind the AI summary in the [README](../README.md#how-the-ai-works).
+Detail behind the AI summary in the [README](../README.md#how-the-ai-works). See also the
+[AI allowance, provider limits and monitoring runbook](AI_RATE_LIMITING.md).
 
 ## Import-to-ride boundary
 
@@ -57,14 +58,15 @@ very broad time-only searches may need to read many pages.
 `parseSearchQuery` separately turns a short search such as “Bitola Friday after 4” into nullable,
 schema-validated origin, destination, time-bound, and seat fields. Canonical locations are resolved
 against the same database vocabulary, unsupported criteria remain warnings, and only validated URL
-filters reach the feed query. `explainMatch` receives a bounded batch of server-reloaded matching
-ride facts and the parsed search context. Invalid, timed-out, missing-key, or unsupported responses
-fall back to deterministic explanations; AI failure never removes the underlying ride results.
+filters reach the feed query. The explanation endpoint reloads matching upcoming ride facts
+and uses deterministic templates; it makes no provider call. It reads the validated `ajde_locale`
+cookie for city names and formats Skopje dates, MKD prices and plural forms in that locale. Localized
+results are private/no-store, and the client request key includes locale so a late response cannot
+restore an old-language result.
 
-The explanation endpoint reads the validated `ajde_locale` cookie and loads city names in that language.
-The model is instructed to use English or Macedonian Cyrillic; deterministic fallback messages use the
-same locale with Skopje dates, MKD prices and plural forms. Localized results are private/no-store,
-and the client request key includes locale so a late response cannot restore an old-language result.
+The standalone `explainMatch` model helper is retained for tests and evaluations. It requests
+English or Macedonian Cyrillic and falls back to deterministic explanations on invalid, timed-out,
+missing-key, or unsupported responses.
 
 ## Describing ride offers (`lib/ai/parse-offer-description.ts`)
 
@@ -118,13 +120,14 @@ and text import skips the checker.
 
 1. **Reader** ([`read-screenshot.ts`](../ride-share-app/lib/ai/read-screenshot.ts),
    [`/api/parse/screenshot`](../ride-share-app/app/api/parse/screenshot/route.ts)): one
-   PNG/JPEG/WebP up to 4 MB, type and size checked before any model call. The model transcribes up
+   PNG/JPEG/WebP up to 4 MiB, type and size checked before any model call. The model transcribes up
    to ten posts in their original script, labels each as offer, request or other, and marks
    unreadable fragments `[?]`. An unreadable image returns "Couldn't read this screenshot, paste the
    text instead". Images are never stored; they're sent with `store: false`.
 2. **Driver picks one post**, which goes to the existing parser and code guards above.
 3. **Checker** ([`check-ride-draft.ts`](../ride-share-app/lib/ai/check-ride-draft.ts)): the model
-   chooses among three tools, within 4 rounds and 6 tool calls:
+   chooses among three tools, with up to five provider rounds (up to four tool-enabled rounds
+   and a finalization round) and six tool executions:
    - `road_distance`: the same OSRM city-to-city operation as the form, using canonical city IDs.
      The model can't supply coordinates.
    - `fair_price`: our deterministic fuel-cost formula ([`fair-price-tool.ts`](../ride-share-app/lib/ai/fair-price-tool.ts)).
