@@ -1,3 +1,5 @@
+# Prettier formats code only (TS/JS, CSS, JSON). Everything below is left as written.
+
 # Dependencies, build output and local test artifacts
 node_modules
 .next
@@ -22,3 +24,6 @@ supabase/.temp
 
 # Test and evaluation datasets
 fixtures/**/*.json
+
+# Documentation: Markdown is not formatted
+*.md

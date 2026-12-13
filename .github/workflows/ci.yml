@@ -1,4 +1,4 @@
-# Lint, type check, unit tests and a production dependency audit for the Next.js app in ride-share-app/
+# Lint, formatting check, type check, unit tests and a production dependency audit for the Next.js app in ride-share-app/
 #
 # The "checks" job is meant to be a required status check on dev and main.
 # No build (Vercel builds a preview for every PR), no database tests and no
@@ -50,6 +50,10 @@ jobs:
 
       - name: Lint
         run: npm run lint
+
+      - name: Check formatting
+        # Prettier covers code only; see ride-share-app/.prettierignore.
+        run: npm run format:check
 
       - name: Type check
         # tsc needs the route and image types that Next.js generates.
