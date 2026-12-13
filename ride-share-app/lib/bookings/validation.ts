@@ -5,7 +5,11 @@ export const BOOKING_SEATS = 1;
 
 export const bookingRequestSchema = z.object({
   rideId: z.string().uuid(),
-  message: z.string().trim().max(1000).transform((value) => value || null),
+  message: z
+    .string()
+    .trim()
+    .max(1000)
+    .transform(value => value || null),
 });
 
 export const bookingDecisionSchema = z.object({
@@ -15,14 +19,7 @@ export const bookingDecisionSchema = z.object({
 
 export const bookingCancelSchema = z.object({ bookingId: z.string().uuid() });
 
-export function requestEligibility(input: {
-  passengerId: string;
-  driverId: string | null;
-  departureAt: string;
-  status: string;
-  requestedSeats: number;
-  availableSeats: number;
-}) {
+export function requestEligibility(input: { passengerId: string; driverId: string | null; departureAt: string; status: string; requestedSeats: number; availableSeats: number }) {
   if (!input.driverId) return "This imported ride needs a driver before it can accept bookings.";
   if (input.passengerId === input.driverId) return "You cannot request a seat on your own ride.";
   if (new Date(input.departureAt) <= new Date()) return "This ride has already departed.";

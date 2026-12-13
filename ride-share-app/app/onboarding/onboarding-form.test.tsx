@@ -10,15 +10,32 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ replace: vi.fn(), refres
 vi.mock("./actions", () => ({ saveProfile: vi.fn() }));
 vi.mock("@/lib/supabase/client", () => ({ createClient: vi.fn() }));
 afterEach(cleanup);
-const initial = { driver_details: {prompts: []}, full_name: "Test Student", university: "UKIM", photo_url: "https://example.com/photo.png", bio: "", gender: null, phone: "+38970123456", social_url: null };
+const initial = {
+  driver_details: { prompts: [] },
+  full_name: "Test Student",
+  university: "UKIM",
+  photo_url: "https://example.com/photo.png",
+  bio: "",
+  gender: null,
+  phone: "+38970123456",
+  social_url: null,
+};
 
 it("translates an existing contact error while preserving unsaved fields", () => {
-  const view = render(<I18nProvider locale="en" messages={en}><OnboardingForm userId="fixture" initial={initial} /></I18nProvider>);
+  const view = render(
+    <I18nProvider locale="en" messages={en}>
+      <OnboardingForm userId="fixture" initial={initial} />
+    </I18nProvider>,
+  );
   fireEvent.change(screen.getByLabelText(/Full name/), { target: { value: "Unsaved name" } });
   fireEvent.change(screen.getByLabelText(/Phone number/), { target: { value: "bad" } });
   fireEvent.submit(screen.getByRole("button", { name: "Complete profile & find a ride" }).closest("form")!);
   expect(screen.getByRole("alert").textContent).toBe(en["contact.invalidPhone"]);
-  view.rerender(<I18nProvider locale="mk" messages={mk}><OnboardingForm userId="fixture" initial={initial} /></I18nProvider>);
+  view.rerender(
+    <I18nProvider locale="mk" messages={mk}>
+      <OnboardingForm userId="fixture" initial={initial} />
+    </I18nProvider>,
+  );
   expect(screen.getByRole("alert").textContent).toBe(mk["contact.invalidPhone"]);
   expect((screen.getByLabelText(/Име и презиме/) as HTMLInputElement).value).toBe("Unsaved name");
   expect((screen.getByLabelText(/Телефонски број/) as HTMLInputElement).value).toBe("bad");

@@ -37,17 +37,19 @@ const interpretation: SearchQueryResult = {
 
 describe("parseRideFilters", () => {
   it("reads valid URL filters", () => {
-    expect(parseRideFilters({
-      origin: "1",
-      destination: ["3", "8"],
-      date: "2026-09-22",
-      after: "2026-09-22T09:00:00+02:00",
-      before: "2026-09-22T20:00:00Z",
-      sameGender: "true",
-      dateTo: "2026-09-24",
-      timeAfter: "17:00",
-      timeBefore: "9:00",
-    })).toEqual({
+    expect(
+      parseRideFilters({
+        origin: "1",
+        destination: ["3", "8"],
+        date: "2026-09-22",
+        after: "2026-09-22T09:00:00+02:00",
+        before: "2026-09-22T20:00:00Z",
+        sameGender: "true",
+        dateTo: "2026-09-24",
+        timeAfter: "17:00",
+        timeBefore: "9:00",
+      }),
+    ).toEqual({
       origin: 1,
       destination: 3,
       date: "2026-09-22",
@@ -60,11 +62,11 @@ describe("parseRideFilters", () => {
     });
   });
 
-  it.each(["0", "-2", "1.5", "abc", ""])("rejects the non-positive or non-integer city id %j", (value) => {
+  it.each(["0", "-2", "1.5", "abc", ""])("rejects the non-positive or non-integer city id %j", value => {
     expect(parseRideFilters({ origin: value, destination: value })).toMatchObject({ origin: null, destination: null });
   });
 
-  it.each(["2026-02-30", "2026-13-01", "22-09-2026", "2026-9-22"])("rejects the invalid calendar date %j", (date) => {
+  it.each(["2026-02-30", "2026-13-01", "22-09-2026", "2026-9-22"])("rejects the invalid calendar date %j", date => {
     expect(parseRideFilters({ date }).date).toBeNull();
   });
 
@@ -89,12 +91,16 @@ describe("parseRideFilters", () => {
     });
   });
 
-  it.each([["1", true], ["on", true], ["TRUE", true], ["0", false], ["yes", false], [undefined, false]])(
-    "reads sameGender=%j as %s",
-    (sameGender, expected) => {
-      expect(parseRideFilters({ sameGender }).sameGenderOnly).toBe(expected);
-    },
-  );
+  it.each([
+    ["1", true],
+    ["on", true],
+    ["TRUE", true],
+    ["0", false],
+    ["yes", false],
+    [undefined, false],
+  ])("reads sameGender=%j as %s", (sameGender, expected) => {
+    expect(parseRideFilters({ sameGender }).sameGenderOnly).toBe(expected);
+  });
 });
 
 describe("departureBoundsForFilters", () => {
@@ -112,12 +118,17 @@ describe("departureBoundsForFilters", () => {
   });
 
   it("lets a picked date override AI-produced bounds", () => {
-    expect(departureBoundsForFilters({
-      ...noFilters,
-      date: "2026-09-25",
-      departureAfter: "2026-09-22T09:00:00.000Z",
-      departureBefore: "2026-09-22T12:00:00.000Z",
-    }, now)).toEqual({ after: "2026-09-24T22:00:00.000Z", before: "2026-09-25T22:00:00.000Z" });
+    expect(
+      departureBoundsForFilters(
+        {
+          ...noFilters,
+          date: "2026-09-25",
+          departureAfter: "2026-09-22T09:00:00.000Z",
+          departureBefore: "2026-09-22T12:00:00.000Z",
+        },
+        now,
+      ),
+    ).toEqual({ after: "2026-09-24T22:00:00.000Z", before: "2026-09-25T22:00:00.000Z" });
   });
 
   it("never shows departures that already left, even when today is picked", () => {
@@ -128,10 +139,8 @@ describe("departureBoundsForFilters", () => {
   });
 
   it("clamps a past AI lower bound to now and keeps a future one", () => {
-    expect(departureBoundsForFilters({ ...noFilters, departureAfter: "2026-09-20T08:00:00.000Z" }, now).after)
-      .toBe(now.toISOString());
-    expect(departureBoundsForFilters({ ...noFilters, departureAfter: "2026-09-22T09:00:00.000Z" }, now).after)
-      .toBe("2026-09-22T09:00:00.000Z");
+    expect(departureBoundsForFilters({ ...noFilters, departureAfter: "2026-09-20T08:00:00.000Z" }, now).after).toBe(now.toISOString());
+    expect(departureBoundsForFilters({ ...noFilters, departureAfter: "2026-09-22T09:00:00.000Z" }, now).after).toBe("2026-09-22T09:00:00.000Z");
   });
 });
 

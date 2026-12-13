@@ -10,7 +10,11 @@ export * from "@testing-library/react";
 export function render(ui: ReactElement, options?: RenderOptions & { locale?: Locale }) {
   const { locale = "en", ...renderOptions } = options ?? {};
   return testingRender(ui, {
-    wrapper: ({ children }) => <I18nProvider locale={locale} messages={locale === "mk" ? mk : en}>{children}</I18nProvider>,
+    wrapper: ({ children }) => (
+      <I18nProvider locale={locale} messages={locale === "mk" ? mk : en}>
+        {children}
+      </I18nProvider>
+    ),
     ...renderOptions,
   });
 }

@@ -3,7 +3,7 @@ import { NextRequest } from "next/server";
 vi.mock("server-only", () => ({}));
 const auth = vi.hoisted(() => ({ exchangeCodeForSession: vi.fn(), verifyOtp: vi.fn(), getUser: vi.fn(), signOut: vi.fn() }));
 vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({ auth }) }));
-vi.mock("@/lib/auth/session", () => ({ getProfileCompletion: async () => ({ complete: true }), safeNextPath: (next: string | null) => next === "/rides" ? next : "/dashboard/trips" }));
+vi.mock("@/lib/auth/session", () => ({ getProfileCompletion: async () => ({ complete: true }), safeNextPath: (next: string | null) => (next === "/rides" ? next : "/dashboard/trips") }));
 import { GET } from "./callback/route";
 import { POST } from "./signout/route";
 

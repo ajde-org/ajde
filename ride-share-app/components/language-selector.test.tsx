@@ -10,7 +10,11 @@ import { mk } from "@/lib/i18n/messages/mk";
 
 const { changeLocale } = vi.hoisted(() => ({ changeLocale: vi.fn() }));
 vi.mock("@/lib/i18n/actions", () => ({ changeLocale }));
-afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.resetAllMocks(); });
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+  vi.resetAllMocks();
+});
 
 it("labels the control in Macedonian and sends the selected language", async () => {
   changeLocale.mockResolvedValue({ ok: true });
@@ -38,7 +42,12 @@ it("keeps the old locale and announces a failed save", async () => {
 
 it("disables the selector while saving and restores scroll after the update", async () => {
   let finish!: (result: { ok: boolean }) => void;
-  changeLocale.mockImplementation(() => new Promise((resolve) => { finish = resolve; }));
+  changeLocale.mockImplementation(
+    () =>
+      new Promise(resolve => {
+        finish = resolve;
+      }),
+  );
   const scrollTo = vi.spyOn(window, "scrollTo").mockImplementation(() => {});
   vi.spyOn(window, "scrollY", "get").mockReturnValue(1600);
   render(<LanguageSelector />);
@@ -54,10 +63,20 @@ it("disables the selector while saving and restores scroll after the update", as
 
 it("shows the selected language immediately and rolls back when saving fails", async () => {
   let finish!: (result: { ok: boolean }) => void;
-  changeLocale.mockImplementation(() => new Promise((resolve) => { finish = resolve; }));
+  changeLocale.mockImplementation(
+    () =>
+      new Promise(resolve => {
+        finish = resolve;
+      }),
+  );
   vi.spyOn(window, "scrollTo").mockImplementation(() => {});
-  const { container } = render(<><LanguageSelector /><LocalizedPageHeading title="discovery.title" intro="discovery.intro" />
-    <RideFilters cities={[]} filters={parseRideFilters({})} currentParams="manual=1" naturalQuery="" searched={false} genderUnavailable={false} /></>);
+  const { container } = render(
+    <>
+      <LanguageSelector />
+      <LocalizedPageHeading title="discovery.title" intro="discovery.intro" />
+      <RideFilters cities={[]} filters={parseRideFilters({})} currentParams="manual=1" naturalQuery="" searched={false} genderUnavailable={false} />
+    </>,
+  );
   const date = container.querySelector<HTMLInputElement>('input[name="date"]')!;
   fireEvent.change(date, { target: { value: "2026-11-10" } });
   const trigger = screen.getByRole("button", { name: "Switch language" });
@@ -85,7 +104,12 @@ it("closes on Escape and returns focus to the trigger", () => {
 });
 
 it("closes when clicking outside the dropdown", () => {
-  render(<><LanguageSelector /><button type="button">Outside</button></>);
+  render(
+    <>
+      <LanguageSelector />
+      <button type="button">Outside</button>
+    </>,
+  );
   const trigger = screen.getByRole("button", { name: "Switch language" });
   fireEvent.click(trigger);
   fireEvent.pointerDown(screen.getByRole("button", { name: "Outside" }));

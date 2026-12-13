@@ -16,9 +16,8 @@ export const CONTACT_BATCH_SIZE = 100;
 export async function getContactDetails(supabase: SupabaseClient<Database>, profileIds: readonly string[]) {
   const ids = [...new Set(profileIds)];
   const data = new Map<string, ContactDetails>();
-  const batches = Array.from({ length: Math.ceil(ids.length / CONTACT_BATCH_SIZE) },
-    (_, index) => ids.slice(index * CONTACT_BATCH_SIZE, (index + 1) * CONTACT_BATCH_SIZE));
-  const results = await Promise.all(batches.map((batch) => supabase.rpc("profile_contacts", { profile_ids: batch })));
+  const batches = Array.from({ length: Math.ceil(ids.length / CONTACT_BATCH_SIZE) }, (_, index) => ids.slice(index * CONTACT_BATCH_SIZE, (index + 1) * CONTACT_BATCH_SIZE));
+  const results = await Promise.all(batches.map(batch => supabase.rpc("profile_contacts", { profile_ids: batch })));
   for (const result of results) {
     if (result.error) return { data: new Map<string, ContactDetails>(), error: result.error };
     for (const contact of result.data ?? []) data.set(contact.id, contact);

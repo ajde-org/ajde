@@ -8,10 +8,12 @@ vi.mock("@/lib/i18n/server", async () => {
 const state = vi.hoisted(() => ({ read: vi.fn(), contacts: vi.fn() }));
 vi.mock("@/lib/auth/session", () => ({ requireUser: async () => ({ id: "user" }) }));
 vi.mock("./onboarding-form", () => ({ OnboardingForm: () => null }));
-vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({
-  rpc: state.contacts,
-  from: () => ({ select: () => ({ eq: () => ({ maybeSingle: state.read }) }) }),
-}) }));
+vi.mock("@/lib/supabase/server", () => ({
+  createClient: async () => ({
+    rpc: state.contacts,
+    from: () => ({ select: () => ({ eq: () => ({ maybeSingle: state.read }) }) }),
+  }),
+}));
 import OnboardingPage from "./page";
 beforeEach(() => {
   vi.resetAllMocks();

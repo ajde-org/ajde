@@ -1,11 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import {
-  canRequestSameGenderRide,
-  filterRidesByDriverGender,
-  shouldFilterRidesByDriverGender,
-  usableDiscoveryGender,
-} from "./gender-discovery";
+import { canRequestSameGenderRide, filterRidesByDriverGender, shouldFilterRidesByDriverGender, usableDiscoveryGender } from "./gender-discovery";
 
 const rides = [
   { id: "matching-any", driver_id: "driver-woman", gender_preference: "any" },
@@ -32,16 +27,12 @@ describe("same-gender discovery filtering", () => {
   });
 
   it("includes matching drivers regardless of their ride request restriction", () => {
-    expect(
-      filterRidesByDriverGender(rides, driverGenders, "woman", true).map((ride) => ride.id),
-    ).toEqual(["matching-any", "matching-restricted"]);
+    expect(filterRidesByDriverGender(rides, driverGenders, "woman", true).map(ride => ride.id)).toEqual(["matching-any", "matching-restricted"]);
   });
 
   it("does not guess when the passenger gender is missing or undisclosed", () => {
     expect(filterRidesByDriverGender(rides, driverGenders, null, true)).toEqual(rides);
-    expect(filterRidesByDriverGender(rides, driverGenders, "prefer_not_to_say", true)).toEqual(
-      rides,
-    );
+    expect(filterRidesByDriverGender(rides, driverGenders, "prefer_not_to_say", true)).toEqual(rides);
   });
 
   it("treats only declared genders as usable", () => {

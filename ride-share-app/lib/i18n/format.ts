@@ -1,13 +1,18 @@
 import { intlLocale, type Locale } from "./config";
 import { formatLocalizedDate } from "./date-format";
 
-type NumberOptions = Pick<Intl.NumberFormatOptions, "minimumFractionDigits" | "maximumFractionDigits" | "minimumSignificantDigits" | "maximumSignificantDigits" | "minimumIntegerDigits" | "useGrouping">;
+type NumberOptions = Pick<
+  Intl.NumberFormatOptions,
+  "minimumFractionDigits" | "maximumFractionDigits" | "minimumSignificantDigits" | "maximumSignificantDigits" | "minimumIntegerDigits" | "useGrouping"
+>;
 
 export function formatNumber(locale: Locale, value: number, options?: NumberOptions) {
   if (locale !== "mk") return new Intl.NumberFormat(intlLocale(locale), options).format(value);
   // Do not depend on browser Macedonian ICU data: it may silently fall back to English.
-  return new Intl.NumberFormat("en-US", options).formatToParts(value)
-    .map(part => part.type === "group" ? "." : part.type === "decimal" ? "," : part.value).join("");
+  return new Intl.NumberFormat("en-US", options)
+    .formatToParts(value)
+    .map(part => (part.type === "group" ? "." : part.type === "decimal" ? "," : part.value))
+    .join("");
 }
 
 export function formatMoney(locale: Locale, value: number) {
@@ -17,7 +22,8 @@ export function formatMoney(locale: Locale, value: number) {
 
 export function formatDateTime(locale: Locale, value: string | Date, options?: Intl.DateTimeFormatOptions) {
   return formatLocalizedDate(locale, new Date(value), {
-    ...(options ?? { dateStyle: "medium", timeStyle: "short" }), timeZone: "Europe/Skopje",
+    ...(options ?? { dateStyle: "medium", timeStyle: "short" }),
+    timeZone: "Europe/Skopje",
   });
 }
 

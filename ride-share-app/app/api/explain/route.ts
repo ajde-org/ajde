@@ -1,13 +1,7 @@
 import { getLocale } from "@/lib/i18n/server";
 import { localizedName } from "@/lib/i18n/locations";
-import {
-  formatRideExplanations,
-  type ExplainRideFact,
-} from "@/lib/ai/explain-match";
-import {
-  explainRequestSchema,
-  explanationRideMatchesContext,
-} from "@/lib/ai/explain-match-schema";
+import { formatRideExplanations, type ExplainRideFact } from "@/lib/ai/explain-match";
+import { explainRequestSchema, explanationRideMatchesContext } from "@/lib/ai/explain-match-schema";
 import { studentApiContext } from "@/lib/auth/student-api-auth";
 
 export async function POST(request: Request) {
@@ -34,31 +28,31 @@ export async function POST(request: Request) {
     .gte("departure_at", new Date().toISOString());
   if (rideError) return Response.json({ error: "Ride facts could not be loaded." }, { status: 500 });
 
-  const eligible = rides.filter((ride) => explanationRideMatchesContext(ride, input.data.context));
-  const cityIds = [...new Set(eligible.flatMap((ride) => [ride.origin_city_id, ride.dest_city_id]))];
-  const { data: cities, error: cityError } = cityIds.length
-    ? await supabase.from("cities").select("id, name_en, name_mk").in("id", cityIds)
-    : { data: [], error: null };
+  const eligible = rides.filter(ride => explanationRideMatchesContext(ride, input.data.context));
+  const cityIds = [...new Set(eligible.flatMap(ride => [ride.origin_city_id, ride.dest_city_id]))];
+  const { data: cities, error: cityError } = cityIds.length ? await supabase.from("cities").select("id, name_en, name_mk").in("id", cityIds) : { data: [], error: null };
   if (cityError) return Response.json({ error: "Route facts could not be loaded." }, { status: 500 });
 
-  const cityNames = new Map((cities ?? []).map((city) => [city.id, localizedName(city, locale)]));
-  const byId = new Map(eligible.map((ride) => [ride.id, ride]));
-  const facts: ExplainRideFact[] = input.data.rideIds.flatMap((rideId) => {
+  const cityNames = new Map((cities ?? []).map(city => [city.id, localizedName(city, locale)]));
+  const byId = new Map(eligible.map(ride => [ride.id, ride]));
+  const facts: ExplainRideFact[] = input.data.rideIds.flatMap(rideId => {
     const ride = byId.get(rideId);
     if (!ride) return [];
     const originName = cityNames.get(ride.origin_city_id);
     const destinationName = cityNames.get(ride.dest_city_id);
     if (!originName || !destinationName) return [];
-    return [{
-      rideId: ride.id,
-      originCityId: ride.origin_city_id,
-      originName,
-      destinationCityId: ride.dest_city_id,
-      destinationName,
-      departureAt: ride.departure_at,
-      seatsAvailable: ride.seats_available,
-      pricePerSeatMkd: ride.price_per_seat_mkd,
-    }];
+    return [
+      {
+        rideId: ride.id,
+        originCityId: ride.origin_city_id,
+        originName,
+        destinationCityId: ride.dest_city_id,
+        destinationName,
+        departureAt: ride.departure_at,
+        seatsAvailable: ride.seats_available,
+        pricePerSeatMkd: ride.price_per_seat_mkd,
+      },
+    ];
   });
 
   const explanations = await formatRideExplanations(facts, locale);

@@ -12,7 +12,9 @@ describe("ratingEligibility", () => {
 
   it("allows the driver to rate each accepted passenger once, regardless of seats", () => {
     expect(ratingEligibility({ currentUserId: "driver", ride, bookings, targetUserId: "passenger", existingRatings: [] })).toBe("eligible");
-    expect(ratingEligibility({ currentUserId: "driver", ride, bookings, targetUserId: "passenger", existingRatings: [{ ride_id: "ride", rater_id: "driver", ratee_id: "passenger" }] })).toBe("already_rated");
+    expect(ratingEligibility({ currentUserId: "driver", ride, bookings, targetUserId: "passenger", existingRatings: [{ ride_id: "ride", rater_id: "driver", ratee_id: "passenger" }] })).toBe(
+      "already_rated",
+    );
   });
 
   for (const currentUserId of ["driver", "passenger", "unrelated", null]) {
@@ -21,7 +23,9 @@ describe("ratingEligibility", () => {
         it(`${currentUserId} with ${bookingStatus} booking on ${status} ride`, () => {
           const targetUserId = currentUserId === "driver" ? "passenger" : "driver";
           const eligible = (currentUserId === "driver" || currentUserId === "passenger") && status === "completed" && bookingStatus === "accepted";
-          expect(ratingEligibility({ currentUserId, ride: { ...ride, status }, bookings: [{ ...bookings[0], status: bookingStatus }], targetUserId, existingRatings: [] })).toBe(eligible ? "eligible" : "ineligible");
+          expect(ratingEligibility({ currentUserId, ride: { ...ride, status }, bookings: [{ ...bookings[0], status: bookingStatus }], targetUserId, existingRatings: [] })).toBe(
+            eligible ? "eligible" : "ineligible",
+          );
         });
       }
     }
@@ -38,9 +42,17 @@ describe("ratingEligibility", () => {
   });
 
   it("does not confuse reverse, other-target or other-ride ratings with a duplicate", () => {
-    expect(ratingEligibility({ currentUserId: "passenger", ride, bookings, targetUserId: "driver", existingRatings: [
-      { ride_id: "ride", rater_id: "driver", ratee_id: "passenger" },
-      { ride_id: "other-ride", rater_id: "passenger", ratee_id: "driver" },
-    ] })).toBe("eligible");
+    expect(
+      ratingEligibility({
+        currentUserId: "passenger",
+        ride,
+        bookings,
+        targetUserId: "driver",
+        existingRatings: [
+          { ride_id: "ride", rater_id: "driver", ratee_id: "passenger" },
+          { ride_id: "other-ride", rater_id: "passenger", ratee_id: "driver" },
+        ],
+      }),
+    ).toBe("eligible");
   });
 });

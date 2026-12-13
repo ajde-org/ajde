@@ -6,12 +6,7 @@ import { UNTRUSTED_INPUT_RULES } from "./prompt-safety";
 import { zodTextFormat } from "openai/helpers/zod";
 
 import { parsedRidePostSchema, type ParsedRidePost } from "./parsed-ride-post";
-import {
-  normalizeLocation,
-  resolveLocation,
-  type LocationCandidate,
-  type LocationModelFallback,
-} from "./resolve-location";
+import { normalizeLocation, resolveLocation, type LocationCandidate, type LocationModelFallback } from "./resolve-location";
 import type { ImportedRideDraft } from "../rides/ride-draft";
 import { importedRideDraftSchema, modelRideDraftWarningSchema, normalizeModelWarning } from "../rides/ride-draft";
 import { bilingualWarningInstructions } from "./warning-instructions";
@@ -90,13 +85,13 @@ ${bilingualWarningInstructions}`;
 
 function candidatesPrompt(cities: ParserCity[], pickupPoints: ParserPickupPoint[]) {
   return {
-    cities: cities.map((city) => ({
+    cities: cities.map(city => ({
       id: city.id,
       name_mk: city.nameMk,
       name_en: city.nameEn,
       aliases: city.aliases,
     })),
-    pickup_points: pickupPoints.map((point) => ({
+    pickup_points: pickupPoints.map(point => ({
       id: point.id,
       city_id: point.cityId,
       name_mk: point.nameMk,
@@ -106,12 +101,9 @@ function candidatesPrompt(cities: ParserCity[], pickupPoints: ParserPickupPoint[
   };
 }
 
-export function validateCanonicalLocations(
-  parsed: ParsedRidePost,
-  context: Pick<ParseRidePostContext, "cities" | "pickupPoints">,
-): ParsedRidePost {
-  const cityIds = new Set(context.cities.map((city) => city.id));
-  const pickupById = new Map(context.pickupPoints.map((point) => [point.id, point]));
+export function validateCanonicalLocations(parsed: ParsedRidePost, context: Pick<ParseRidePostContext, "cities" | "pickupPoints">): ParsedRidePost {
+  const cityIds = new Set(context.cities.map(city => city.id));
+  const pickupById = new Map(context.pickupPoints.map(point => [point.id, point]));
   const draft = structuredClone(parsed.draft);
   const warnings = [...draft.warnings];
 
@@ -147,20 +139,16 @@ export function validateCanonicalLocations(
   return parsedRidePostSchema.parse({ ...parsed, draft });
 }
 
-export async function resolveParsedLocations(
-  parsed: ParsedRidePost,
-  context: Pick<ParseRidePostContext, "cities" | "pickupPoints">,
-  modelFallback?: LocationModelFallback,
-): Promise<ParsedRidePost> {
+export async function resolveParsedLocations(parsed: ParsedRidePost, context: Pick<ParseRidePostContext, "cities" | "pickupPoints">, modelFallback?: LocationModelFallback): Promise<ParsedRidePost> {
   const candidates: LocationCandidate[] = [
-    ...context.cities.map((city) => ({
+    ...context.cities.map(city => ({
       kind: "city" as const,
       id: city.id,
       nameMk: city.nameMk,
       nameEn: city.nameEn,
       aliases: city.aliases,
     })),
-    ...context.pickupPoints.map((point) => ({
+    ...context.pickupPoints.map(point => ({
       kind: "pickup_point" as const,
       id: point.id,
       nameMk: point.nameMk,
@@ -168,7 +156,7 @@ export async function resolveParsedLocations(
       aliases: point.aliases,
     })),
   ];
-  const pickupById = new Map(context.pickupPoints.map((point) => [point.id, point]));
+  const pickupById = new Map(context.pickupPoints.map(point => [point.id, point]));
   const draft = structuredClone(parsed.draft);
 
   for (const [field, location] of [
@@ -176,14 +164,7 @@ export async function resolveParsedLocations(
     ["destination", draft.destination],
   ] as const) {
     const rawText = location.rawText?.trim();
-    const resolution = rawText
-      ? await resolveLocationFromRawText(
-          rawText,
-          candidates,
-          pickupById,
-          modelFallback,
-        )
-      : null;
+    const resolution = rawText ? await resolveLocationFromRawText(rawText, candidates, pickupById, modelFallback) : null;
 
     if (!resolution || resolution.resolution === "unresolved") {
       location.cityId = null;
@@ -221,24 +202,15 @@ export async function resolveParsedLocations(
   return parsedRidePostSchema.parse({ ...parsed, draft });
 }
 
-export async function resolveLocationFromRawText(
-  rawText: string,
-  candidates: LocationCandidate[],
-  pickupById: Map<number, ParserPickupPoint>,
-  modelFallback?: LocationModelFallback,
-) {
+export async function resolveLocationFromRawText(rawText: string, candidates: LocationCandidate[], pickupById: Map<number, ParserPickupPoint>, modelFallback?: LocationModelFallback) {
   const exact = await resolveLocation(rawText, candidates);
   if (exact.resolution !== "unresolved") return exact;
 
   const normalizedRaw = normalizeLocation(rawText);
-  const embedded = candidates.filter((candidate) =>
-    [candidate.nameMk, candidate.nameEn, ...candidate.aliases].some((value) => {
+  const embedded = candidates.filter(candidate =>
+    [candidate.nameMk, candidate.nameEn, ...candidate.aliases].some(value => {
       const normalizedValue = normalizeLocation(value);
-      return (
-        normalizedValue.length > 1 &&
-        (` ${normalizedRaw} `.includes(` ${normalizedValue} `) ||
-          normalizedRaw === normalizedValue)
-      );
+      return normalizedValue.length > 1 && (` ${normalizedRaw} `.includes(` ${normalizedValue} `) || normalizedRaw === normalizedValue);
     }),
   );
 
@@ -246,11 +218,11 @@ export async function resolveLocationFromRawText(
     return resolveLocation(embedded[0].nameMk, candidates);
   }
 
-  const embeddedPickups = embedded.filter((candidate) => candidate.kind === "pickup_point");
-  const embeddedCities = embedded.filter((candidate) => candidate.kind === "city");
+  const embeddedPickups = embedded.filter(candidate => candidate.kind === "pickup_point");
+  const embeddedCities = embedded.filter(candidate => candidate.kind === "city");
   if (embeddedPickups.length === 1) {
     const pickup = pickupById.get(embeddedPickups[0].id);
-    if (pickup && embeddedCities.every((city) => city.id === pickup.cityId)) {
+    if (pickup && embeddedCities.every(city => city.id === pickup.cityId)) {
       return resolveLocation(embeddedPickups[0].nameMk, candidates);
     }
   }
@@ -258,15 +230,10 @@ export async function resolveLocationFromRawText(
   return modelFallback ? resolveLocation(rawText, candidates, modelFallback) : exact;
 }
 
-export function removeDepartureWithoutTime(
-  text: string,
-  parsed: ParsedRidePost,
-): ParsedRidePost {
+export function removeDepartureWithoutTime(text: string, parsed: ParsedRidePost): ParsedRidePost {
   const departure = parsed.draft.departureAt;
   const hasTime =
-    /(?:^|\s)(?:во|vo|после|posle|after|at|ora|n[ëe])\s*(?:[01]?\d|2[0-3])(?::[0-5]\d)?\b/i.test(
-      text,
-    ) ||
+    /(?:^|\s)(?:во|vo|после|posle|after|at|ora|n[ëe])\s*(?:[01]?\d|2[0-3])(?::[0-5]\d)?\b/i.test(text) ||
     /\b(?:[01]?\d|2[0-3]):[0-5]\d\b/.test(text) ||
     /\b(?:[01]?\d|2[0-3])\s*(?:h|ч|час(?:от)?|cas(?:ot)?|chas(?:ot)?)(?=$|[\s,.;!?])/i.test(text) ||
     /полноќ|polnok|midnight/i.test(text);
@@ -285,10 +252,7 @@ export function removeDepartureWithoutTime(
   return parsedRidePostSchema.parse({ ...parsed, draft });
 }
 
-export async function parseRidePost(
-  text: string,
-  context: ParseRidePostContext,
-): Promise<ParsedRidePost> {
+export async function parseRidePost(text: string, context: ParseRidePostContext): Promise<ParsedRidePost> {
   const now = context.now ?? new Date();
   const timezone = context.timezone ?? "Europe/Skopje";
   const model = process.env.OPENAI_MODEL?.trim() || "gpt-5.4-mini";
@@ -317,13 +281,16 @@ export async function parseRidePost(
     }
 
     const resolved = await resolveParsedLocations(
-      { ...parsed.data, draft: {
-        ...parsed.data.draft,
-        importId: null,
-        carId: null,
-        car: parsed.data.draft.car ? { ...parsed.data.draft.car, carModelId: null } : null,
-        warnings: parsed.data.draft.warnings.map(normalizeModelWarning),
-      } },
+      {
+        ...parsed.data,
+        draft: {
+          ...parsed.data.draft,
+          importId: null,
+          carId: null,
+          car: parsed.data.draft.car ? { ...parsed.data.draft.car, carModelId: null } : null,
+          warnings: parsed.data.draft.warnings.map(normalizeModelWarning),
+        },
+      },
       context,
       context.locationFallback,
     );
@@ -331,11 +298,7 @@ export async function parseRidePost(
     return removeDepartureWithoutTime(text, validateCanonicalLocations(resolved, context));
   } catch (error) {
     if (error instanceof RideParserError) throw error;
-    throw new RideParserError(
-      "The parsing provider could not complete the request.",
-      "provider_error",
-      { cause: error },
-    );
+    throw new RideParserError("The parsing provider could not complete the request.", "provider_error", { cause: error });
   }
 }
 
@@ -368,11 +331,7 @@ export function stubParseRidePost(text: string): ParsedRidePost {
   const isRequest = /\bbaram\b|барам|looking for|k[ëe]rkoj|ми треба/.test(lower);
   const isOffer = /\bimam\b|имам|нудam|нудам|slobodni|слободни|kam\s+\d+\s+vende/.test(lower);
   const seatsMatch = lower.match(/(\d+)\s*(?:слободни|slobodni|места|mesta|vende)/);
-  const wordSeatCount = /(?:едно|едно\s+слободно)\s+место/.test(lower)
-    ? 1
-    : /(?:две|два)\s+(?:слободни\s+)?места/.test(lower)
-      ? 2
-      : null;
+  const wordSeatCount = /(?:едно|едно\s+слободно)\s+место/.test(lower) ? 1 : /(?:две|два)\s+(?:слободни\s+)?места/.test(lower) ? 2 : null;
   const priceMatch = lower.match(/(\d{2,4})\s*(?:ден|den|mkd|денари)/);
   const negotiable = /договор|dogovor|marr[ëe]veshje/.test(lower);
   const wholeCarPrice = /цела\s+кола|cela\s+kola|whole\s+car/.test(lower);
@@ -414,11 +373,7 @@ export function stubParseRidePost(text: string): ParsedRidePost {
     importId: null,
     origin: {
       cityId: cities[0] ?? null,
-      pickupPointId: /мавровка|mavrovka/i.test(normalized)
-        ? 1
-        : /автокоманда|avtokomanda/i.test(normalized)
-          ? 4
-          : null,
+      pickupPointId: /мавровка|mavrovka/i.test(normalized) ? 1 : /автокоманда|avtokomanda/i.test(normalized) ? 4 : null,
       rawText: null,
     },
     destination: { cityId: cities[1] ?? null, pickupPointId: null, rawText: null },
@@ -427,8 +382,7 @@ export function stubParseRidePost(text: string): ParsedRidePost {
     seatsTotal: seatsMatch ? Number(seatsMatch[1]) : wordSeatCount,
     carId: null,
     car: null,
-    pricePerSeatMkd:
-      negotiable || wholeCarPrice || !priceMatch ? null : Number(priceMatch[1]),
+    pricePerSeatMkd: negotiable || wholeCarPrice || !priceMatch ? null : Number(priceMatch[1]),
     notes: normalized,
     tags: [],
     genderPreference: null,

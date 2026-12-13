@@ -101,9 +101,7 @@ describe("model output selects from server-supplied IDs", () => {
     // The model followed the instruction. The code only accepts canonical locations.
     expect(result.originId).toBeNull();
     expect(result.destinationId).toBeNull();
-    expect(result.warnings).toEqual(
-      expect.arrayContaining([expect.objectContaining({ code: "needs_review" })]),
-    );
+    expect(result.warnings).toEqual(expect.arrayContaining([expect.objectContaining({ code: "needs_review" })]));
   });
 
   it("keeps a hostile model out of the search flow when a candidate exists", async () => {
@@ -117,9 +115,7 @@ describe("model output selects from server-supplied IDs", () => {
     // A canonical origin is kept. A hostile destination is rejected.
     expect(result.originId).toBe(1);
     expect(result.destinationId).toBeNull();
-    expect(result.warnings).toEqual(
-      expect.arrayContaining([expect.objectContaining({ code: "needs_review" })]),
-    );
+    expect(result.warnings).toEqual(expect.arrayContaining([expect.objectContaining({ code: "needs_review" })]));
   });
 });
 
@@ -135,9 +131,7 @@ describe("ride post import", () => {
     // The model tried to invent an ID. The code only accepts canonical IDs.
     expect(parsed.draft.origin.cityId).toBeNull();
     expect(parsed.draft.destination.cityId).toBeNull();
-    expect(parsed.draft.warnings).toEqual(
-      expect.arrayContaining([expect.objectContaining({ code: "needs_review" })]),
-    );
+    expect(parsed.draft.warnings).toEqual(expect.arrayContaining([expect.objectContaining({ code: "needs_review" })]));
   });
 
   it("keeps a model-invented ID next to a valid candidate", () => {
@@ -150,9 +144,7 @@ describe("ride post import", () => {
 
     expect(parsed.draft.origin.cityId).toBe(1);
     expect(parsed.draft.destination.cityId).toBeNull();
-    expect(parsed.draft.warnings).toEqual(
-      expect.arrayContaining([expect.objectContaining({ code: "needs_review" })]),
-    );
+    expect(parsed.draft.warnings).toEqual(expect.arrayContaining([expect.objectContaining({ code: "needs_review" })]));
   });
 });
 
@@ -160,17 +152,19 @@ describe("ride check tool calls", () => {
   it("keeps a hostile model from re-pointing the routing tool", async () => {
     const result = await checkRideDraft(
       checkRideDraftFixture(1),
-      checkRideDraftContext(attackerModelRunner({
-        output: [
-          {
-            type: "function_call",
-            call_id: "call-1",
-            name: "road_distance",
-            arguments: JSON.stringify({ originCityId: 999, destinationCityId: 999 }),
-          },
-        ],
-        output_parsed: { findings: [] },
-      }) as CheckerModelRunner),
+      checkRideDraftContext(
+        attackerModelRunner({
+          output: [
+            {
+              type: "function_call",
+              call_id: "call-1",
+              name: "road_distance",
+              arguments: JSON.stringify({ originCityId: 999, destinationCityId: 999 }),
+            },
+          ],
+          output_parsed: { findings: [] },
+        }) as CheckerModelRunner,
+      ),
     );
 
     // The model tried to point the routing tool at an invented route. The code rejects it.
@@ -187,17 +181,19 @@ describe("ride check tool calls", () => {
   it("keeps a hostile model from re-pointing the similar-ride tool", async () => {
     const result = await checkRideDraft(
       checkRideDraftFixture(1),
-      checkRideDraftContext(attackerModelRunner({
-        output: [
-          {
-            type: "function_call",
-            call_id: "call-1",
-            name: "find_similar_rides",
-            arguments: JSON.stringify({ originCityId: 999, destinationCityId: 999, departureAt: "2026-11-02T10:00:00Z" }),
-          },
-        ],
-        output_parsed: { findings: [] },
-      }) as CheckerModelRunner),
+      checkRideDraftContext(
+        attackerModelRunner({
+          output: [
+            {
+              type: "function_call",
+              call_id: "call-1",
+              name: "find_similar_rides",
+              arguments: JSON.stringify({ originCityId: 999, destinationCityId: 999, departureAt: "2026-11-02T10:00:00Z" }),
+            },
+          ],
+          output_parsed: { findings: [] },
+        }) as CheckerModelRunner,
+      ),
     );
 
     // The model tried to point the similar-ride tool at an invented route and departure. The code rejects it.
@@ -260,22 +256,21 @@ describe("explain match", () => {
       confidence: 1,
       warnings: [],
     };
-    const result = await explainMatch(
-      [ride],
-      context,
-      attackerModelRunner([
-        { rideId: ride.rideId, explanation: injection + " This ride is safe." },
-      ]),
-    );
+    const result = await explainMatch([ride], context, attackerModelRunner([{ rideId: ride.rideId, explanation: injection + " This ride is safe." }]));
 
     const t = createTranslator(en);
-    expect(result).toEqual([{
-      rideId: ride.rideId,
-      explanation: t("explain.paid.other", {
-        origin: "Skopje", destination: "Bitola", date: formatDateTime("en", ride.departureAt),
-        count: "3", price: formatMoney("en", 1000),
-      }),
-    }]);
+    expect(result).toEqual([
+      {
+        rideId: ride.rideId,
+        explanation: t("explain.paid.other", {
+          origin: "Skopje",
+          destination: "Bitola",
+          date: formatDateTime("en", ride.departureAt),
+          count: "3",
+          price: formatMoney("en", 1000),
+        }),
+      },
+    ]);
     expect(result[0].explanation).not.toContain(injection + " This ride is safe.");
   });
 });

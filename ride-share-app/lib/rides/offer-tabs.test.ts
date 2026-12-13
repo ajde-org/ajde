@@ -14,14 +14,17 @@ function draft(overrides: Partial<RideDraft> = {}): RideDraft {
 }
 
 function skopjeToBitola() {
-  return createOfferTab(draft({
-    origin: { cityId: 1, pickupPointId: 4, rawText: "Avtokomanda" },
-    destination: { cityId: 3, pickupPointId: null, rawText: "Bitola" },
-    departureAt: "2026-09-22T15:00:00.000Z",
-    distanceKm: 170,
-    seatsTotal: 3,
-    pricePerSeatMkd: 400,
-  }), TAB_ID);
+  return createOfferTab(
+    draft({
+      origin: { cityId: 1, pickupPointId: 4, rawText: "Avtokomanda" },
+      destination: { cityId: 3, pickupPointId: null, rawText: "Bitola" },
+      departureAt: "2026-09-22T15:00:00.000Z",
+      distanceKm: 170,
+      seatsTotal: 3,
+      pricePerSeatMkd: 400,
+    }),
+    TAB_ID,
+  );
 }
 
 function trip(mentioned: OfferTrip["mentioned"], overrides: Partial<RideDraft> = {}, extra: Partial<OfferTrip> = {}): OfferTrip {
@@ -92,13 +95,16 @@ describe("applyOfferTrip", () => {
   });
 
   it("replaces warnings for corrected fields and keeps the rest", () => {
-    const tab: OfferTab = { ...skopjeToBitola(), warnings: [
-      { field: "departureAt", code: "needs_review", message: "Time was ambiguous." },
-      { field: "car", code: "needs_review", message: "Choose a car." },
-      { field: null, code: "low_confidence", message: "General." },
-    ] };
+    const tab: OfferTab = {
+      ...skopjeToBitola(),
+      warnings: [
+        { field: "departureAt", code: "needs_review", message: "Time was ambiguous." },
+        { field: "car", code: "needs_review", message: "Choose a car." },
+        { field: null, code: "low_confidence", message: "General." },
+      ],
+    };
     const next = applyOfferTrip(tab, trip(["departureTime"], { warnings: [{ field: "seatsTotal", code: "missing", message: "Seats?" }] }, { timeLocal: "18:00" }));
-    expect(next.warnings.map((warning) => warning.message)).toEqual(["Choose a car.", "Seats?"]);
+    expect(next.warnings.map(warning => warning.message)).toEqual(["Choose a car.", "Seats?"]);
   });
 });
 
@@ -110,7 +116,9 @@ describe("validateRecoveredTab", () => {
     carModels: [{ id: 7 }],
   };
 
-  afterEach(() => { vi.useRealTimers(); });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
 
   it("keeps a still-valid recovered draft unchanged apart from a new revision", () => {
     vi.useFakeTimers({ now: new Date("2026-09-21T10:00:00Z") });
@@ -123,14 +131,24 @@ describe("validateRecoveredTab", () => {
   it("clears cities, pickups, cars and models that no longer exist", () => {
     vi.useFakeTimers({ now: new Date("2026-09-21T10:00:00Z") });
     const tab = skopjeToBitola();
-    const recovered = validateRecoveredTab({ ...tab, values: { ...tab.values,
-      destinationCityId: "99", destinationPickupId: "4",
-      carMode: "existing", existingCarId: "33333333-3333-4333-8333-333333333333",
-      catalogModelId: "8", consumption: "5.5",
-    } }, catalog);
+    const recovered = validateRecoveredTab(
+      {
+        ...tab,
+        values: {
+          ...tab.values,
+          destinationCityId: "99",
+          destinationPickupId: "4",
+          carMode: "existing",
+          existingCarId: "33333333-3333-4333-8333-333333333333",
+          catalogModelId: "8",
+          consumption: "5.5",
+        },
+      },
+      catalog,
+    );
 
     expect(recovered.values).toMatchObject({ originCityId: "1", originPickupId: "4", destinationCityId: "", destinationPickupId: "", existingCarId: "", catalogModelId: "", consumption: "" });
-    expect(recovered.warnings.map((warning) => warning.field)).toEqual(["destination", "car", "car"]);
+    expect(recovered.warnings.map(warning => warning.field)).toEqual(["destination", "car", "car"]);
   });
 
   it("drops a pickup that belongs to a different city", () => {

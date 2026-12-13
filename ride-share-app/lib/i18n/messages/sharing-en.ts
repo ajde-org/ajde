@@ -41,5 +41,5 @@ export const sharingEn = {
   "shared.driver": "Driver",
   "shared.driverUnavailable": "Driver details unavailable.",
   "shared.car": "Car:",
-  "shared.expiry": "Access expires 24 hours after departure and can be revoked by the passenger."
+  "shared.expiry": "Access expires 24 hours after departure and can be revoked by the passenger.",
 } as const;

@@ -3,7 +3,10 @@ import { readScreenshot, ScreenshotReaderError } from "./read-screenshot";
 import { MAX_SCREENSHOT_BYTES } from "./screenshot-contract";
 
 vi.mock("server-only", () => ({}));
-afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); });
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
+});
 const image = { bytes: new Uint8Array([137, 80, 78, 71]), mimeType: "image/png" };
 describe("readScreenshot", () => {
   it("preserves transcription characters while returning selectable offer, request, and other posts", async () => {
@@ -50,7 +53,9 @@ describe("readScreenshot", () => {
   });
 
   it.each([
-    null, {}, { legible: true, posts: [{ text: "x".repeat(5001), kind: "offer", confidence: 0.8 }] },
+    null,
+    {},
+    { legible: true, posts: [{ text: "x".repeat(5001), kind: "offer", confidence: 0.8 }] },
     { legible: true, posts: [{ text: "Post", kind: "offer", confidence: 1.1 }] },
     { legible: true, posts: [{ text: "Post", kind: "offer", confidence: -0.1 }] },
     { legible: true, posts: [{ text: "Post", kind: "ride", confidence: 0.5 }] },
@@ -70,25 +75,77 @@ describe("readScreenshot", () => {
   });
 
   it("returns a typed provider error without propagating provider details", async () => {
-    await expect(readScreenshot(image, { modelRunner: async () => { throw new Error("private provider body or timeout"); } })).rejects.toMatchObject({ code: "provider_error", message: "The screenshot reading service could not complete this request. Try again or paste the text." });
-    await expect(readScreenshot(image, { modelRunner: async () => { throw new ScreenshotReaderError("Refused", "refusal"); } })).rejects.toMatchObject({ code: "refusal" });
+    await expect(
+      readScreenshot(image, {
+        modelRunner: async () => {
+          throw new Error("private provider body or timeout");
+        },
+      }),
+    ).rejects.toMatchObject({ code: "provider_error", message: "The screenshot reading service could not complete this request. Try again or paste the text." });
+    await expect(
+      readScreenshot(image, {
+        modelRunner: async () => {
+          throw new ScreenshotReaderError("Refused", "refusal");
+        },
+      }),
+    ).rejects.toMatchObject({ code: "refusal" });
   });
 
-  it.each([[" configured-image-model ", "configured-image-model"], ["", "gpt-5.4-mini"]])("uses a server-created high-detail image with verified model configuration", async (configured, expected) => {
+  it.each([
+    [" configured-image-model ", "configured-image-model"],
+    ["", "gpt-5.4-mini"],
+  ])("uses a server-created high-detail image with verified model configuration", async (configured, expected) => {
     vi.stubEnv("OPENAI_API_KEY", "fake-test-key");
     vi.stubEnv("OPENAI_MODEL", configured);
     const requests: Record<string, unknown>[] = [];
-    vi.stubGlobal("fetch", vi.fn(async (_url: unknown, init: RequestInit) => {
-      requests.push(JSON.parse(String(init.body)));
-      return new Response(JSON.stringify({ id: "reader-response", object: "response", status: "completed", output: [{ id: "message", type: "message", role: "assistant", status: "completed", content: [{ type: "output_text", text: JSON.stringify({ legible: true, posts: [{ text: "Bitola ride", kind: "offer", confidence: 0.8 }] }), annotations: [] }] }] }), { headers: { "content-type": "application/json" } });
-    }));
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (_url: unknown, init: RequestInit) => {
+        requests.push(JSON.parse(String(init.body)));
+        return new Response(
+          JSON.stringify({
+            id: "reader-response",
+            object: "response",
+            status: "completed",
+            output: [
+              {
+                id: "message",
+                type: "message",
+                role: "assistant",
+                status: "completed",
+                content: [{ type: "output_text", text: JSON.stringify({ legible: true, posts: [{ text: "Bitola ride", kind: "offer", confidence: 0.8 }] }), annotations: [] }],
+              },
+            ],
+          }),
+          { headers: { "content-type": "application/json" } },
+        );
+      }),
+    );
     expect((await readScreenshot(image)).posts[0].text).toBe("Bitola ride");
-    expect(requests[0]).toMatchObject({ model: expected, store: false, input: [{ role: "user", content: [expect.anything(), { type: "input_image", detail: "high", image_url: "data:image/png;base64,iVBORw==" }] }] });
+    expect(requests[0]).toMatchObject({
+      model: expected,
+      store: false,
+      input: [{ role: "user", content: [expect.anything(), { type: "input_image", detail: "high", image_url: "data:image/png;base64,iVBORw==" }] }],
+    });
   });
 
   it("maps an actual SDK refusal to the typed refusal error", async () => {
     vi.stubEnv("OPENAI_API_KEY", "fake-test-key");
-    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ id: "reader-response", object: "response", status: "completed", output: [{ id: "message", type: "message", role: "assistant", status: "completed", content: [{ type: "refusal", refusal: "Cannot process this image" }] }] }), { headers: { "content-type": "application/json" } })));
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(
+        async () =>
+          new Response(
+            JSON.stringify({
+              id: "reader-response",
+              object: "response",
+              status: "completed",
+              output: [{ id: "message", type: "message", role: "assistant", status: "completed", content: [{ type: "refusal", refusal: "Cannot process this image" }] }],
+            }),
+            { headers: { "content-type": "application/json" } },
+          ),
+      ),
+    );
     await expect(readScreenshot(image)).rejects.toMatchObject({ code: "refusal" });
   });
 

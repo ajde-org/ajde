@@ -10,11 +10,21 @@ const shortWeekdays = ["нед.", "пон.", "вт.", "сре.", "чет.", "п�
 export function formatLocalizedDate(locale: Locale, value: Date, options: Intl.DateTimeFormatOptions) {
   if (locale !== "mk") return new Intl.DateTimeFormat(intlLocale(locale), options).format(value);
   const parts = new Intl.DateTimeFormat("en-GB", {
-    timeZone: options.timeZone, calendar: "gregory", numberingSystem: "latn", hourCycle: "h23",
-    year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit",
+    timeZone: options.timeZone,
+    calendar: "gregory",
+    numberingSystem: "latn",
+    hourCycle: "h23",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
   }).formatToParts(value);
   const get = (type: Intl.DateTimeFormatPartTypes) => parts.find(part => part.type === type)!.value;
-  const year = get("year"), month = get("month"), day = get("day");
+  const year = get("year"),
+    month = get("month"),
+    day = get("day");
   const weekday = new Date(Date.UTC(Number(year), Number(month) - 1, Number(day))).getUTCDay();
   const style = options.dateStyle;
   let date = "";

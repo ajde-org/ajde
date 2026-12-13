@@ -2,11 +2,7 @@ import { z } from "zod";
 import { withAiAllowance, runAiOperation, aiOperationFailure, aiRequestIdentity } from "@/lib/ai/operation";
 
 import { createOpenAILocationFallback } from "@/lib/ai/openai-location-fallback";
-import {
-  parseSearchQuery,
-  SearchParserError,
-  type SearchLocationCandidate,
-} from "@/lib/ai/parse-search-query";
+import { parseSearchQuery, SearchParserError, type SearchLocationCandidate } from "@/lib/ai/parse-search-query";
 import { studentApiContext } from "@/lib/auth/student-api-auth";
 
 const requestSchema = z.object({ query: z.string().trim().min(2).max(300) });
@@ -36,7 +32,7 @@ async function handlePost(request: Request) {
   }
 
   const candidates: SearchLocationCandidate[] = [
-    ...cities.map((city) => ({
+    ...cities.map(city => ({
       kind: "city" as const,
       id: city.id,
       cityId: null,
@@ -44,7 +40,7 @@ async function handlePost(request: Request) {
       nameEn: city.name_en,
       aliases: city.aliases,
     })),
-    ...pickups.map((pickup) => ({
+    ...pickups.map(pickup => ({
       kind: "pickup_point" as const,
       id: pickup.id,
       cityId: pickup.city_id,
@@ -55,12 +51,14 @@ async function handlePost(request: Request) {
   ];
 
   try {
-    const result = await runAiOperation({ supabase, userId: user.id, feature: "search", signal: request.signal, ...aiRequestIdentity(request) }, () => parseSearchQuery(input.data.query, {
-      candidates,
-      now: new Date(),
-      timeZone: "Europe/Skopje",
-      locationFallback: createOpenAILocationFallback(),
-    }));
+    const result = await runAiOperation({ supabase, userId: user.id, feature: "search", signal: request.signal, ...aiRequestIdentity(request) }, () =>
+      parseSearchQuery(input.data.query, {
+        candidates,
+        now: new Date(),
+        timeZone: "Europe/Skopje",
+        locationFallback: createOpenAILocationFallback(),
+      }),
+    );
     return Response.json({ result });
   } catch (error) {
     const failure = aiOperationFailure(error);
@@ -68,14 +66,7 @@ async function handlePost(request: Request) {
     if (!(error instanceof SearchParserError)) {
       return Response.json({ error: "Search failed unexpectedly." }, { status: 500 });
     }
-    const status =
-      error.code === "missing_key"
-        ? 503
-        : error.code === "refusal" || error.code === "invalid_output"
-          ? 422
-          : error.code === "timeout"
-            ? 504
-            : 502;
+    const status = error.code === "missing_key" ? 503 : error.code === "refusal" || error.code === "invalid_output" ? 422 : error.code === "timeout" ? 504 : 502;
     const messages = {
       missing_key: "AI search is not configured. Use the manual filters instead.",
       refusal: "The query could not be interpreted. Try simpler wording or use manual filters.",

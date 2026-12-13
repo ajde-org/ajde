@@ -26,9 +26,14 @@ function validFormData() {
 
 describe("validateRideSubmission", () => {
   it.each([
-    ["pricePerSeatMkd", "-1"], ["pricePerSeatMkd", "3001"], ["pricePerSeatMkd", "12.5"],
-    ["distanceKm", "0.9"], ["distanceKm", "600.1"],
-    ["seatsTotal", "0"], ["seatsTotal", "9"], ["seatsTotal", "1.5"],
+    ["pricePerSeatMkd", "-1"],
+    ["pricePerSeatMkd", "3001"],
+    ["pricePerSeatMkd", "12.5"],
+    ["distanceKm", "0.9"],
+    ["distanceKm", "600.1"],
+    ["seatsTotal", "0"],
+    ["seatsTotal", "9"],
+    ["seatsTotal", "1.5"],
     ["departureAt", NOW.toISOString()],
     ["departureAt", new Date(NOW.getTime() + 90 * 86_400_000 + 1).toISOString()],
   ])("rejects out-of-range %s=%s even when browser validation is bypassed", (field, value) => {
@@ -43,9 +48,12 @@ describe("validateRideSubmission", () => {
   });
 
   it.each([
-    ["pricePerSeatMkd", "0"], ["pricePerSeatMkd", "3000"],
-    ["distanceKm", "1"], ["distanceKm", "600"],
-    ["seatsTotal", "1"], ["seatsTotal", "8"],
+    ["pricePerSeatMkd", "0"],
+    ["pricePerSeatMkd", "3000"],
+    ["distanceKm", "1"],
+    ["distanceKm", "600"],
+    ["seatsTotal", "1"],
+    ["seatsTotal", "8"],
     ["departureAt", new Date(NOW.getTime() + 90 * 86_400_000).toISOString()],
   ])("accepts the supported boundary %s=%s", (field, value) => {
     const form = validFormData();
@@ -53,7 +61,10 @@ describe("validateRideSubmission", () => {
     expect(validateRideSubmission(form, NOW).draft.success).toBe(true);
   });
 
-  it.each([["an empty price", ""], ["a zero price", "0"]])("publishes %s as a free ride", (_, price) => {
+  it.each([
+    ["an empty price", ""],
+    ["a zero price", "0"],
+  ])("publishes %s as a free ride", (_, price) => {
     const form = validFormData();
     form.set("pricePerSeatMkd", price);
     const { draft } = validateRideSubmission(form, NOW);

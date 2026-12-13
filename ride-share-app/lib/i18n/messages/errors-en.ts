@@ -8,5 +8,5 @@ export const errorsEn = {
   "profile.loadFailed": "The profile did not load",
   "profile.unavailable": "The service may be temporarily unavailable. Your session and data are safe.",
   "chat.room": "Ride room",
-  "chat.loadFailed": "Could not load the ride room"
+  "chat.loadFailed": "Could not load the ride room",
 } as const;

@@ -20,8 +20,18 @@ async function UserActions() {
  * and the user lookup is streamed so it never blocks a page from rendering.
  */
 export function SiteHeader() {
-  return <AppNavigation
-    userLinks={<Suspense fallback={null}><UserLinks /></Suspense>}
-    account={<Suspense fallback={<span aria-hidden="true" className="block h-10 w-36 animate-pulse rounded-full bg-white/60" />}><UserActions /></Suspense>}
-  />;
+  return (
+    <AppNavigation
+      userLinks={
+        <Suspense fallback={null}>
+          <UserLinks />
+        </Suspense>
+      }
+      account={
+        <Suspense fallback={<span aria-hidden="true" className="block h-10 w-36 animate-pulse rounded-full bg-white/60" />}>
+          <UserActions />
+        </Suspense>
+      }
+    />
+  );
 }

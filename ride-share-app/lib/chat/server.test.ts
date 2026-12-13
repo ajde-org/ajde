@@ -5,65 +5,115 @@ type Row = Record<string, unknown>;
 const db = vi.hoisted(() => ({ tables: {} as Record<string, Row[]>, user: "", fail: "", writes: [] as Row[], reads: [] as string[] }));
 vi.mock("server-only", () => ({}));
 vi.mock("../auth/email-domain", () => ({ isAllowedStudentEmail: () => true }));
-vi.mock("../supabase/server", () => ({ createClient: async () => ({
-  auth: { getUser: async () => ({ data: { user: db.user ? { id: db.user, email: "student@example.com" } : null } }) },
-  // profile_contacts(): the database decides visibility; here every requested profile is visible.
-  // ride_room_roster(): accepted bookings of the ride (the database also checks room membership).
-  rpc: async (name: string, args: { profile_ids: string[]; target_ride_id: string }) => {
-    if (name === "ride_room_roster") {
-      db.reads.push(`rpc:${name}`);
-      const roster = (db.tables.bookings ?? []).filter(b => b.ride_id === args.target_ride_id && b.status === "accepted")
-        .map(({ passenger_id, decided_at }) => ({ passenger_id, decided_at }));
-      return { data: roster, error: db.fail === "bookings" ? { code: "database" } : null };
-    }
-    db.reads.push(`rpc:${name}:${args.profile_ids.join(",")}`);
-    const contacts = (db.tables.profiles ?? []).filter(p => args.profile_ids.includes(String(p.id)))
-      .map(({ id, phone, instagram, facebook, social_url }) => ({ id, phone, instagram, facebook, social_url }));
-    return { data: contacts, error: db.fail === "contacts" ? { code: "database" } : null };
-  },
-  from: (table: string) => {
-    let rows = [...(db.tables[table] ?? [])]; let limit = Infinity; let ascending = true;
-    const chain = {
-      select(columns: string) { db.reads.push(columns); return chain; },
-      eq(key: string, value: unknown) { rows = rows.filter(r => r[key] === value); return chain; },
-      is(key: string, value: unknown) { return chain.eq(key, value); },
-      in(key: string, values: unknown[]) { rows = rows.filter(r => values.includes(r[key])); return chain; },
-      gte(key: string, value: string) { rows = rows.filter(r => Date.parse(String(r[key])) >= Date.parse(value)); return chain; },
-      or(filter: string) {
-        const m = filter.match(/^created_at\.(lt|gt)\.(.+),and\(created_at\.eq\.(.+),id\.(lt|gt)\.(.+)\)$/)!;
-        rows = rows.filter(r => { const c = compareMessages(r as { id: string; created_at: string }, { id: m[5], created_at: m[2] }); return m[1] === "lt" ? c < 0 : c > 0; });
-        return chain;
-      },
-      order(_key: string, options: { ascending: boolean }) { ascending = options.ascending; return chain; },
-      limit(value: number) { limit = value; return chain; },
-      insert(row: Row) { db.writes.push(row); rows = [{ ...row, id: uuid(999), created_at: new Date().toISOString() }]; return chain; },
-      maybeSingle: async () => ({ data: rows[0] ?? null, error: db.fail === table ? { code: "database" } : null }),
-      single: async () => ({ data: rows[0] ?? null, error: db.fail === table ? { code: "database" } : null }),
-      then(resolve: (value: unknown) => unknown) {
-        if (table === "messages") rows.sort((a, b) => compareMessages(a as { id: string; created_at: string }, b as { id: string; created_at: string }) * (ascending ? 1 : -1));
-        return Promise.resolve({ data: rows.slice(0, limit), error: db.fail === table ? { code: "database" } : null }).then(resolve);
-      },
-    }; return chain;
-  },
-}) }));
+vi.mock("../supabase/server", () => ({
+  createClient: async () => ({
+    auth: { getUser: async () => ({ data: { user: db.user ? { id: db.user, email: "student@example.com" } : null } }) },
+    // profile_contacts(): the database decides visibility; here every requested profile is visible.
+    // ride_room_roster(): accepted bookings of the ride (the database also checks room membership).
+    rpc: async (name: string, args: { profile_ids: string[]; target_ride_id: string }) => {
+      if (name === "ride_room_roster") {
+        db.reads.push(`rpc:${name}`);
+        const roster = (db.tables.bookings ?? []).filter(b => b.ride_id === args.target_ride_id && b.status === "accepted").map(({ passenger_id, decided_at }) => ({ passenger_id, decided_at }));
+        return { data: roster, error: db.fail === "bookings" ? { code: "database" } : null };
+      }
+      db.reads.push(`rpc:${name}:${args.profile_ids.join(",")}`);
+      const contacts = (db.tables.profiles ?? [])
+        .filter(p => args.profile_ids.includes(String(p.id)))
+        .map(({ id, phone, instagram, facebook, social_url }) => ({ id, phone, instagram, facebook, social_url }));
+      return { data: contacts, error: db.fail === "contacts" ? { code: "database" } : null };
+    },
+    from: (table: string) => {
+      let rows = [...(db.tables[table] ?? [])];
+      let limit = Infinity;
+      let ascending = true;
+      const chain = {
+        select(columns: string) {
+          db.reads.push(columns);
+          return chain;
+        },
+        eq(key: string, value: unknown) {
+          rows = rows.filter(r => r[key] === value);
+          return chain;
+        },
+        is(key: string, value: unknown) {
+          return chain.eq(key, value);
+        },
+        in(key: string, values: unknown[]) {
+          rows = rows.filter(r => values.includes(r[key]));
+          return chain;
+        },
+        gte(key: string, value: string) {
+          rows = rows.filter(r => Date.parse(String(r[key])) >= Date.parse(value));
+          return chain;
+        },
+        or(filter: string) {
+          const m = filter.match(/^created_at\.(lt|gt)\.(.+),and\(created_at\.eq\.(.+),id\.(lt|gt)\.(.+)\)$/)!;
+          rows = rows.filter(r => {
+            const c = compareMessages(r as { id: string; created_at: string }, { id: m[5], created_at: m[2] });
+            return m[1] === "lt" ? c < 0 : c > 0;
+          });
+          return chain;
+        },
+        order(_key: string, options: { ascending: boolean }) {
+          ascending = options.ascending;
+          return chain;
+        },
+        limit(value: number) {
+          limit = value;
+          return chain;
+        },
+        insert(row: Row) {
+          db.writes.push(row);
+          rows = [{ ...row, id: uuid(999), created_at: new Date().toISOString() }];
+          return chain;
+        },
+        maybeSingle: async () => ({ data: rows[0] ?? null, error: db.fail === table ? { code: "database" } : null }),
+        single: async () => ({ data: rows[0] ?? null, error: db.fail === table ? { code: "database" } : null }),
+        then(resolve: (value: unknown) => unknown) {
+          if (table === "messages") rows.sort((a, b) => compareMessages(a as { id: string; created_at: string }, b as { id: string; created_at: string }) * (ascending ? 1 : -1));
+          return Promise.resolve({ data: rows.slice(0, limit), error: db.fail === table ? { code: "database" } : null }).then(resolve);
+        },
+      };
+      return chain;
+    },
+  }),
+}));
 import { insertRoomMessage, queryRoom } from "./server";
-function uuid(n: number) { return `92000000-0000-4000-8000-${String(n).padStart(12, "0")}`; }
+function uuid(n: number) {
+  return `92000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
+}
 const rideId = uuid(1);
 beforeEach(() => {
-  db.user = "passenger"; db.fail = ""; db.writes = []; db.reads = [];
+  db.user = "passenger";
+  db.fail = "";
+  db.writes = [];
+  db.reads = [];
   db.tables = {
     rides: [{ id: rideId, driver_id: "driver", status: "published", departure_at: "2099-09-21T12:00:00Z" }],
     bookings: [{ ride_id: rideId, passenger_id: "passenger", status: "accepted", decided_at: "2026-09-21T12:00:00Z" }],
-    profiles: ["driver", "passenger", "former"].map(id => ({ id, full_name: id, photo_url: "/photo.png", university: "UKIM", phone: "+38970123456", social_url: "https://x.com/" + id, instagram: null, facebook: null })),
+    profiles: ["driver", "passenger", "former"].map(id => ({
+      id,
+      full_name: id,
+      photo_url: "/photo.png",
+      university: "UKIM",
+      phone: "+38970123456",
+      social_url: "https://x.com/" + id,
+      instagram: null,
+      facebook: null,
+    })),
     messages: Array.from({ length: 105 }, (_, n) => ({ id: uuid(n + 10), ride_id: rideId, sender_id: "former", recipient_id: null, body: String(n), created_at: "2026-09-21T12:00:00Z" })),
   };
 });
 describe("room history and mutations", () => {
   it("paginates more than 50 identical timestamps without omissions or duplicates", async () => {
-    const first = await queryRoom({ rideId }); expect(first.ok).toBe(true); if (!first.ok) return;
+    const first = await queryRoom({ rideId });
+    expect(first.ok).toBe(true);
+    if (!first.ok) return;
     expect(first.value.messages).toHaveLength(50);
-    const second = await queryRoom({ rideId, cursor: first.value.nextCursor }); if (!second.ok) throw new Error(second.error);
-    const third = await queryRoom({ rideId, cursor: second.value.nextCursor }); if (!third.ok) throw new Error(third.error);
+    const second = await queryRoom({ rideId, cursor: first.value.nextCursor });
+    if (!second.ok) throw new Error(second.error);
+    const third = await queryRoom({ rideId, cursor: second.value.nextCursor });
+    if (!third.ok) throw new Error(third.error);
     expect([...third.value.messages, ...second.value.messages, ...first.value.messages].map(m => m.body)).toEqual(Array.from({ length: 105 }, (_, n) => String(n)));
     expect(third.value.nextCursor).toBeNull();
     expect(first.value.members.map(m => m.id)).toEqual(["driver", "passenger"]);
@@ -80,8 +130,11 @@ describe("room history and mutations", () => {
     expect(result.ok && result.value.nextCursor?.id).toBe(uuid(60));
   });
   it("includes pre-acceptance history while excluding other rides and direct messages", async () => {
-    db.tables.messages.push({ ...db.tables.messages[0], id: uuid(200), created_at: "2026-09-21T11:59:59Z" },
-      { ...db.tables.messages[0], id: uuid(201), ride_id: uuid(2) }, { ...db.tables.messages[0], id: uuid(202), recipient_id: "driver" });
+    db.tables.messages.push(
+      { ...db.tables.messages[0], id: uuid(200), created_at: "2026-09-21T11:59:59Z" },
+      { ...db.tables.messages[0], id: uuid(201), ride_id: uuid(2) },
+      { ...db.tables.messages[0], id: uuid(202), recipient_id: "driver" },
+    );
     const result = await queryRoom({ rideId, cursor: { id: uuid(10), created_at: "2026-09-21T12:00:00Z" } });
     expect(result.ok && result.value.messages.map(m => m.id)).toEqual([uuid(200)]);
   });
@@ -124,12 +177,12 @@ describe("room history and mutations", () => {
 });
 
 it("denies contact roster access before acceptance and when phone is missing", async () => {
-  db.tables.bookings[0].status="requested";
-  expect((await queryRoom({rideId})).ok).toBe(false);
+  db.tables.bookings[0].status = "requested";
+  expect((await queryRoom({ rideId })).ok).toBe(false);
   // Only the viewer's own contacts are read (to check the profile is complete), never the roster's.
-  expect(db.reads.filter(read=>read.startsWith("rpc:profile_contacts"))).toEqual(["rpc:profile_contacts:passenger"]);
-  expect(db.reads.some(columns=>/\b(phone|social_url|instagram|facebook)\b/.test(columns))).toBe(false);
-  db.tables.bookings[0].status="accepted";
-  db.tables.profiles.find(p=>p.id==="passenger")!.phone=null;
-  expect((await queryRoom({rideId})).ok).toBe(false);
+  expect(db.reads.filter(read => read.startsWith("rpc:profile_contacts"))).toEqual(["rpc:profile_contacts:passenger"]);
+  expect(db.reads.some(columns => /\b(phone|social_url|instagram|facebook)\b/.test(columns))).toBe(false);
+  db.tables.bookings[0].status = "accepted";
+  db.tables.profiles.find(p => p.id === "passenger")!.phone = null;
+  expect((await queryRoom({ rideId })).ok).toBe(false);
 });

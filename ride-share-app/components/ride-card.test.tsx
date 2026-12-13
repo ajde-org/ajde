@@ -12,35 +12,68 @@ import { mk } from "@/lib/i18n/messages/mk";
 import type { RideView } from "@/lib/rides/ride-view";
 
 const ride: RideView = {
-  id: "example", car_id: null, claimed_by: null, created_at: "2026-11-05T00:00:00Z",
-  departure_at: "2026-11-05T22:30:00Z", duration_minutes: 170,
-  estimated_duration_minutes: 150, duration_estimated_at: "2026-11-05T00:00:00Z",
-  origin_city_id: 1, dest_city_id: 2, origin_pickup_id: null, dest_pickup_id: null,
-  details: {}, driver_id: "driver", gender_preference: "any", import_id: null, notes: null,
-  price_per_seat_mkd: 500, seats_available: 2, seats_total: 4, source: "native",
-  status: "published", tags: ["luggage_space", "no_smoking"], updated_at: "2026-11-05T00:00:00Z",
+  id: "example",
+  car_id: null,
+  claimed_by: null,
+  created_at: "2026-11-05T00:00:00Z",
+  departure_at: "2026-11-05T22:30:00Z",
+  duration_minutes: 170,
+  estimated_duration_minutes: 150,
+  duration_estimated_at: "2026-11-05T00:00:00Z",
+  origin_city_id: 1,
+  dest_city_id: 2,
+  origin_pickup_id: null,
+  dest_pickup_id: null,
+  details: {},
+  driver_id: "driver",
+  gender_preference: "any",
+  import_id: null,
+  notes: null,
+  price_per_seat_mkd: 500,
+  seats_available: 2,
+  seats_total: 4,
+  source: "native",
+  status: "published",
+  tags: ["luggage_space", "no_smoking"],
+  updated_at: "2026-11-05T00:00:00Z",
   originCity: { id: 1, name_en: "Skopje", name_mk: "Скопје" },
   destinationCity: { id: 2, name_en: "Ohrid", name_mk: "Охрид" },
-  originPickup: null, destinationPickup: null,
+  originPickup: null,
+  destinationPickup: null,
   driver: { id: "driver", full_name: "Ana Petrova", photo_url: "/avatar.png", university: "UKIM", verified_at: null },
   car: null,
 };
 
 const render = (overrides: Partial<RideView> = {}, locale: "en" | "mk" = "en") => {
-  const html = renderToStaticMarkup(<I18nProvider locale={locale} messages={locale === "mk" ? mk : en}>{createElement(RideCard, {
-    ride: { ...ride, ...overrides }, explanation: "Matches your route",
-  })}</I18nProvider>);
+  const html = renderToStaticMarkup(
+    <I18nProvider locale={locale} messages={locale === "mk" ? mk : en}>
+      {createElement(RideCard, {
+        ride: { ...ride, ...overrides },
+        explanation: "Matches your route",
+      })}
+    </I18nProvider>,
+  );
   if (process.env.I18N_FIXTURE_DIR && !Object.keys(overrides).length) {
     mkdirSync(process.env.I18N_FIXTURE_DIR, { recursive: true });
-    writeFileSync(path.join(process.env.I18N_FIXTURE_DIR, `ride-card-${locale}.html`), `<!doctype html><html lang="${locale}"><head><meta charset="utf-8"></head><body><main class="mx-auto max-w-xl p-4">${html}</main></body></html>`);
+    writeFileSync(
+      path.join(process.env.I18N_FIXTURE_DIR, `ride-card-${locale}.html`),
+      `<!doctype html><html lang="${locale}"><head><meta charset="utf-8"></head><body><main class="mx-auto max-w-xl p-4">${html}</main></body></html>`,
+    );
   }
   return html;
 };
 
 it("keeps detail-page arrival times without the journey disclaimer", () => {
-  const html = renderToStaticMarkup(<I18nProvider locale="en" messages={en}>{createElement(RideRoute, {
-    origin: "Skopje", destination: "Ohrid", departureAt: ride.departure_at, durationMinutes: 128,
-  })}</I18nProvider>);
+  const html = renderToStaticMarkup(
+    <I18nProvider locale="en" messages={en}>
+      {createElement(RideRoute, {
+        origin: "Skopje",
+        destination: "Ohrid",
+        departureAt: ride.departure_at,
+        durationMinutes: 128,
+      })}
+    </I18nProvider>,
+  );
   expect(html).toContain("Estimated arrival");
   expect(html).toContain("01:38");
   expect(html).not.toContain("City-to-city estimate");

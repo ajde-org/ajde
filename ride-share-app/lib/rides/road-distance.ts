@@ -13,8 +13,7 @@ export type RoadDistanceClient = {
 };
 
 export type RoadDistanceResult =
-  | { ok: true; distanceKm: number; durationMinutes: number }
-  | { ok: false; error: string; status: 400 | 401 | 429 | 502 | 503; code?: "user_limit"; retryAfterMs?: number; retryAfterSeconds?: number };
+  { ok: true; distanceKm: number; durationMinutes: number } | { ok: false; error: string; status: 400 | 401 | 429 | 502 | 503; code?: "user_limit"; retryAfterMs?: number; retryAfterSeconds?: number };
 
 const routeSchema = z.object({ code: z.literal("Ok"), routes: z.array(z.object({ distance: z.number().positive().finite(), duration: z.number().positive().finite().max(86400) })).min(1) });
 
@@ -47,13 +46,21 @@ export async function roadDistanceKm(client: RoadDistanceClient, originCityId: n
   const origin = cities.find(city => city.id === originCityId);
   const destination = cities.find(city => city.id === destinationCityId);
   if (!origin || !destination || origin.id === destination.id) return { ok: false, error: "Choose two different supported cities.", status: 400 };
-  const { data: { user } } = await client.auth.getUser();
+  const {
+    data: { user },
+  } = await client.auth.getUser();
   if (!user) return { ok: false, error: "Sign in to look up distances.", status: 401 };
   const permit = await takeRoutingPermit(user.id);
   if (!permit) return { ok: false, error: "Routing is unavailable. Enter km manually.", status: 503 };
   if (permit.status === "user_limit") {
-    return { ok: false, error: "Too many distance lookups. Enter km manually or try again later.", status: 429, code: "user_limit",
-      retryAfterMs: permit.retry_after_ms, retryAfterSeconds: Math.ceil(permit.retry_after_ms / 1000) };
+    return {
+      ok: false,
+      error: "Too many distance lookups. Enter km manually or try again later.",
+      status: 429,
+      code: "user_limit",
+      retryAfterMs: permit.retry_after_ms,
+      retryAfterSeconds: Math.ceil(permit.retry_after_ms / 1000),
+    };
   }
   if (permit.status === "busy") return { ok: false, error: "Waiting for the routing service.", status: 429, retryAfterMs: 1300, retryAfterSeconds: 2 };
   try {

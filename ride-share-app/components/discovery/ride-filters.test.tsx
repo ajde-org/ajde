@@ -19,19 +19,41 @@ const cities = [{ id: 1, name_en: "Skopje", name_mk: "Скопје" }];
 function searchControls(params: URLSearchParams) {
   const currentParams = params.toString();
   const naturalQuery = params.get("q") ?? "";
-  return <>
-    <NaturalLanguageSearch currentParams={currentParams} initialQuery={naturalQuery} />
-    <RideFilters cities={cities} filters={parseRideFilters(Object.fromEntries(params))}
-      currentParams={currentParams} naturalQuery={naturalQuery} searched={params.get("search") === "1"}
-      interpretationParam={params.get("interpretation") ?? undefined} genderUnavailable={false} />
-  </>;
+  return (
+    <>
+      <NaturalLanguageSearch currentParams={currentParams} initialQuery={naturalQuery} />
+      <RideFilters
+        cities={cities}
+        filters={parseRideFilters(Object.fromEntries(params))}
+        currentParams={currentParams}
+        naturalQuery={naturalQuery}
+        searched={params.get("search") === "1"}
+        interpretationParam={params.get("interpretation") ?? undefined}
+        genderUnavailable={false}
+      />
+    </>
+  );
 }
 
 it("reopens the collapsed filters with the next low-confidence search's suggestions", async () => {
-  vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json({ result: {
-    originId: null, destinationId: 1, departureAfter: null, departureBefore: null,
-    dateFrom: "2026-09-25", timeAfter: "16:00", requestedSeats: null, confidence: 0.3, warnings: [],
-  } })));
+  vi.stubGlobal(
+    "fetch",
+    vi.fn().mockResolvedValue(
+      Response.json({
+        result: {
+          originId: null,
+          destinationId: 1,
+          departureAfter: null,
+          departureBefore: null,
+          dateFrom: "2026-09-25",
+          timeAfter: "16:00",
+          requestedSeats: null,
+          confidence: 0.3,
+          warnings: [],
+        },
+      }),
+    ),
+  );
   const { container, rerender } = render(searchControls(new URLSearchParams("q=from+Skopje&search=1&review=1&origin=1")));
   const panel = () => container.querySelector("details")!;
   expect(panel().open).toBe(true);
@@ -49,7 +71,10 @@ it("reopens the collapsed filters with the next low-confidence search's suggesti
   rerender(searchControls(url.searchParams));
   expect(panel().open).toBe(true);
   expect(Object.fromEntries(new FormData(panel().querySelector("form")!))).toMatchObject({
-    origin: "", destination: "1", date: "2026-09-25", timeAfter: "16:00",
+    origin: "",
+    destination: "1",
+    date: "2026-09-25",
+    timeAfter: "16:00",
   });
 });
 

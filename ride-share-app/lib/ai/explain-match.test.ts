@@ -1,11 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { explainMatch, type ExplainRideFact } from "./explain-match";
-import {
-  explanationRideMatchesContext,
-  matchExplanationResponseSchema,
-  shouldApplyExplanationResponse,
-} from "./explain-match-schema";
+import { explanationRideMatchesContext, matchExplanationResponseSchema, shouldApplyExplanationResponse } from "./explain-match-schema";
 import type { SearchQueryResult } from "./search-query-schema";
 
 const context: SearchQueryResult = {
@@ -46,7 +42,7 @@ describe("batched match explanations", () => {
     let calls = 0;
     const result = await explainMatch(rides, context, async ({ rides: batch }) => {
       calls += 1;
-      return batch.map((ride) => ({ rideId: ride.rideId, explanation: `This ride goes to ${ride.to}.` }));
+      return batch.map(ride => ({ rideId: ride.rideId, explanation: `This ride goes to ${ride.to}.` }));
     });
     expect(calls).toBe(1);
     expect(result).toHaveLength(2);
@@ -64,15 +60,22 @@ describe("batched match explanations", () => {
 
   it("does not call the provider for empty results", async () => {
     let calls = 0;
-    expect(await explainMatch([], context, async () => { calls += 1; return []; })).toEqual([]);
+    expect(
+      await explainMatch([], context, async () => {
+        calls += 1;
+        return [];
+      }),
+    ).toEqual([]);
     expect(calls).toBe(0);
   });
 
   it("discards mismatched IDs and uses a factual template", async () => {
-    const result = await explainMatch(rides.slice(0, 1), context, async () => [{
-      rideId: "40000000-0000-4000-8000-000000009999",
-      explanation: "This ride goes to Bitola.",
-    }]);
+    const result = await explainMatch(rides.slice(0, 1), context, async () => [
+      {
+        rideId: "40000000-0000-4000-8000-000000009999",
+        explanation: "This ride goes to Bitola.",
+      },
+    ]);
     expect(result[0]?.rideId).toBe(rides[0]?.rideId);
     expect(result[0]?.explanation).toContain("to Bitola");
   });
@@ -86,10 +89,12 @@ describe("batched match explanations", () => {
   });
 
   it("rejects invented safety facts", async () => {
-    const result = await explainMatch(rides.slice(0, 1), context, async () => [{
-      rideId: rides[0].rideId,
-      explanation: "A verified and safe driver is going to Bitola.",
-    }]);
+    const result = await explainMatch(rides.slice(0, 1), context, async () => [
+      {
+        rideId: rides[0].rideId,
+        explanation: "A verified and safe driver is going to Bitola.",
+      },
+    ]);
     expect(result[0]?.explanation).not.toMatch(/verified|safe/i);
     expect(result[0]?.explanation).toContain("3 seats available");
   });
@@ -162,7 +167,10 @@ describe("explanations for daily time windows", () => {
 
   it("sends the model readable Skopje-local facts without IDs or UTC instants", async () => {
     let sent: unknown;
-    await explainMatch([gostivarRide], afterFive, async (input) => { sent = input; return []; });
+    await explainMatch([gostivarRide], afterFive, async input => {
+      sent = input;
+      return [];
+    });
     expect(sent).toEqual({
       locale: "en",
       search: { from: "Gostivar", to: "Skopje", dates: null, dailyTime: "at or after 17:00" },
@@ -173,8 +181,10 @@ describe("explanations for daily time windows", () => {
 
   it("describes overnight windows and date ranges", async () => {
     let sent: { search: unknown } | undefined;
-    await explainMatch([gostivarRide], { ...afterFive, timeBefore: "09:00", dateFrom: "2026-09-26", dateTo: "2026-09-28" },
-      async (input) => { sent = input; return []; });
+    await explainMatch([gostivarRide], { ...afterFive, timeBefore: "09:00", dateFrom: "2026-09-26", dateTo: "2026-09-28" }, async input => {
+      sent = input;
+      return [];
+    });
     expect(sent?.search).toMatchObject({ dates: "Sat 26 Sept to Mon 28 Sept", dailyTime: "17:00–09:00 (overnight)" });
   });
 
@@ -209,8 +219,10 @@ describe("free rides in explanations", () => {
 
   it("tells the model and the fallback that a 0 MKD ride is free", async () => {
     let sent: { rides: readonly { price: string }[] } | undefined;
-    const [result] = await explainMatch([free], { ...context, requestedSeats: null, departureAfter: null, departureBefore: null },
-      async (input) => { sent = input; return []; });
+    const [result] = await explainMatch([free], { ...context, requestedSeats: null, departureAfter: null, departureBefore: null }, async input => {
+      sent = input;
+      return [];
+    });
     expect(sent?.rides[0].price).toBe("free of charge");
     expect(result.explanation).toContain("Skopje to Bitola");
     expect(result.explanation).toContain("free of charge");
@@ -219,11 +231,16 @@ describe("free rides in explanations", () => {
 
 it.each([0, 1, 2, 21])("localizes Macedonian fallback facts with %i seats without changing IDs", async seats => {
   const ride = { ...rides[0], originName: "Скопје", destinationName: "Битола", seatsAvailable: seats };
-  const result = await explainMatch([ride], context, async input => {
-    expect(input.locale).toBe("mk");
-    expect(input.rides[0].rideId).toBe(ride.rideId);
-    throw new Error("private provider failure");
-  }, "mk");
+  const result = await explainMatch(
+    [ride],
+    context,
+    async input => {
+      expect(input.locale).toBe("mk");
+      expect(input.rides[0].rideId).toBe(ride.rideId);
+      throw new Error("private provider failure");
+    },
+    "mk",
+  );
   expect(result[0].rideId).toBe(ride.rideId);
   expect(result[0].explanation).toContain("Скопје до Битола");
   expect(result[0].explanation).toContain("18:00");

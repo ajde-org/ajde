@@ -37,7 +37,10 @@ it.each([10, 1000])("preserves fair-price evidence and default assumptions in bo
   expect(translateDraftWarning(warning, "en", createTranslator(en))).toBe(warning.message);
 });
 
-it.each([["petok", "Friday", "петок"], ["ponedelnik", "Monday", "понеделник"]])("preserves weekday and missing time for %s even without a field", (source, weekday, translated) => {
+it.each([
+  ["petok", "Friday", "петок"],
+  ["ponedelnik", "Monday", "понеделник"],
+])("preserves weekday and missing time for %s even without a field", (source, weekday, translated) => {
   for (const field of [null, "departureAt"] as const) {
     const warning: RideDraftWarning = { field, code: "low_confidence", message: `Weekday mentioned as "${source}" (${weekday}), but no time was provided.` };
     expect(translateDraftWarning(warning, "mk", createTranslator(mk))).toBe(`Денот е наведен како „${source}“ (${translated}), но не е наведено време на поаѓање.`);
@@ -57,7 +60,9 @@ it("preserves the exact missing-departure and routing meaning from the reported 
 });
 it("formats numeric distance evidence and identifies fields for unknown model warnings", () => {
   const t = createTranslator(mk);
-  expect(translateDraftWarning({ field: "distanceKm", code: "needs_review", message: "The checked city-to-city road distance is 172.5 km. Review the editable estimate for your actual route." }, "mk", t)).toContain("172,5 km");
+  expect(
+    translateDraftWarning({ field: "distanceKm", code: "needs_review", message: "The checked city-to-city road distance is 172.5 km. Review the editable estimate for your actual route." }, "mk", t),
+  ).toContain("172,5 km");
   const warning: RideDraftWarning = { field: "seatsTotal", code: "missing", message: "No passenger count was specified in this wording." };
   expect(translateDraftWarning(warning, "mk", t)).toBe(warning.message);
   expect(translateDraftWarning(warning, "en", createTranslator(en))).toBe(warning.message);
@@ -69,8 +74,12 @@ it("retains recovery translations and safely falls back for unknown fieldless me
 });
 
 it("uses dynamic translations only for the matching source and preserves English", () => {
-  const warning: RideDraftWarning = { field: "departureAt", code: "ambiguous", message: '"okolu 11 casot" interpreted as around 11:00; exact time not specified.',
-    translationMk: { source: '"okolu 11 casot" interpreted as around 11:00; exact time not specified.', text: '„okolu 11 casot“ е протолкувано како околу 11:00; точното време не е наведено.' } };
+  const warning: RideDraftWarning = {
+    field: "departureAt",
+    code: "ambiguous",
+    message: '"okolu 11 casot" interpreted as around 11:00; exact time not specified.',
+    translationMk: { source: '"okolu 11 casot" interpreted as around 11:00; exact time not specified.', text: "„okolu 11 casot“ е протолкувано како околу 11:00; точното време не е наведено." },
+  };
   expect(translateDraftWarning(warning, "mk", createTranslator(mk))).toBe(warning.translationMk!.text);
   expect(translateDraftWarning(warning, "en", createTranslator(en))).toBe(warning.message);
   expect(translateDraftWarning({ ...warning, message: "Changed warning" }, "mk", createTranslator(mk))).toBe("Changed warning");

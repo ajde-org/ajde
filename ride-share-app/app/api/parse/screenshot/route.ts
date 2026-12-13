@@ -23,7 +23,10 @@ async function handlePost(request: Request) {
     return Response.json({ error: "Send valid multipart form data with one screenshot.", code: "invalid_input" }, { status: 400 });
   }
   const entries = [...form.entries()];
-  const input = z.object({ image: z.instanceof(File).refine(image => isSupportedScreenshot(image.type, image.size)) }).strict().safeParse(Object.fromEntries(entries));
+  const input = z
+    .object({ image: z.instanceof(File).refine(image => isSupportedScreenshot(image.type, image.size)) })
+    .strict()
+    .safeParse(Object.fromEntries(entries));
   if (entries.length !== 1 || !input.success) {
     return Response.json({ error: "Choose one nonempty PNG, JPEG, or WebP screenshot up to 4 MB.", code: "invalid_input" }, { status: 400 });
   }

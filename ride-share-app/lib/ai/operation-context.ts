@@ -16,13 +16,22 @@ export type AiOperationContext = {
 };
 export const aiOperationStorage = new AsyncLocalStorage<AiOperationContext>();
 export const MAX_PROVIDER_CALLS: Record<AiFeature, number> = {
-  search: 3, parse: 8, screenshot: 1, interpret: 1, chat_assist: 1, translate_notes: 1,
+  search: 3,
+  parse: 8,
+  screenshot: 1,
+  interpret: 1,
+  chat_assist: 1,
+  translate_notes: 1,
 };
 // Cumulative UTF-8 provider payload per action, including schemas, catalog and tool history.
 // Screenshot has a separate binary upload and one bounded vision call.
 const ACTION_INPUT_BYTES: Record<Exclude<AiFeature, "screenshot">, number> = {
   // Full-catalog, two-fallback, five-checker fixtures need up to 72 KB; 40 KB truncates valid checks.
-  search: 46000, parse: 80000, interpret: 80000, chat_assist: 180000, translate_notes: 32000,
+  search: 46000,
+  parse: 80000,
+  interpret: 80000,
+  chat_assist: 180000,
+  translate_notes: 32000,
 };
 export function aiOperationExpired(context: AiOperationContext) {
   return context.expiresAtMonotonic === undefined ? Date.now() >= context.deadlineAt : performance.now() >= context.expiresAtMonotonic;
@@ -59,20 +68,35 @@ export const aiProviderFetch: typeof fetch = async (input, init) => {
   }
   const started = Date.now();
   let model: string | null = null;
-  try { const value = JSON.parse(body); if (typeof value.model === "string") model = value.model.slice(0, 160); } catch { /* Provider validates malformed JSON. */ }
+  try {
+    const value = JSON.parse(body);
+    if (typeof value.model === "string") model = value.model.slice(0, 160);
+  } catch {
+    /* Provider validates malformed JSON. */
+  }
   try {
     const response = await fetch(input, { ...init, signal });
     if (context) {
       let payload: unknown;
-      try { payload = await response.clone().json(); } catch { /* Billable usage remains unknown. */ }
+      try {
+        payload = await response.clone().json();
+      } catch {
+        /* Billable usage remains unknown. */
+      }
       const status = payload && typeof payload === "object" && "status" in payload ? payload.status : undefined;
       const outcome = !response.ok ? "provider_error" : status === "completed" ? "completed" : status === "incomplete" ? "incomplete" : "unknown";
       await recordProviderUsage(context, model, payload, Date.now() - started, outcome);
     }
     return response;
   } catch (error) {
-    if (context) await recordProviderUsage(context, model, undefined, Date.now() - started,
-      signal?.aborted ? aiOperationExpired(context) || signal.reason?.name === "TimeoutError" ? "timeout" : "cancelled" : "provider_error");
+    if (context)
+      await recordProviderUsage(
+        context,
+        model,
+        undefined,
+        Date.now() - started,
+        signal?.aborted ? (aiOperationExpired(context) || signal.reason?.name === "TimeoutError" ? "timeout" : "cancelled") : "provider_error",
+      );
     throw error;
   }
 };

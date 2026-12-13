@@ -17,7 +17,8 @@ export function resolveDurationMinutes(estimate: number | null, requested: numbe
 }
 
 export function formatDuration(minutes: number, locale: Locale = "en") {
-  const hours = Math.floor(minutes / 60), remainder = minutes % 60;
+  const hours = Math.floor(minutes / 60),
+    remainder = minutes % 60;
   const messages = locale === "mk" ? timingMk : timingEn;
   const unit = (key: "timing.hours" | "timing.minutes", count: number) => messages[key].replace("{count}", formatNumber(locale, count));
   return [hours ? unit("timing.hours", hours) : "", remainder ? unit("timing.minutes", remainder) : ""].filter(Boolean).join(" ");
@@ -31,7 +32,9 @@ export function rideTiming(departureAt: string, durationMinutes: number | null |
   const calendar = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Skopje", year: "numeric", month: "2-digit", day: "2-digit" });
   const date = (value: Date) => formatLocalizedDate(locale, value, { timeZone: "Europe/Skopje", day: "numeric", month: "short", weekday: "short" });
   return {
-    date: date(start), departure: time(start), arrival: end ? time(end) : null,
+    date: date(start),
+    departure: time(start),
+    arrival: end ? time(end) : null,
     arrivalAt: end?.toISOString() ?? null,
     dayLabel: end && calendar.format(end) !== calendar.format(start) ? date(end) : null,
     duration: valid ? formatDuration(durationMinutes!, locale) : null,

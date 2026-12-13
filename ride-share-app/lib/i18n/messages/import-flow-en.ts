@@ -88,5 +88,5 @@ export const importFlowEn = {
   "check.failed": "Automatic plausibility check was unavailable. Review every field.",
   "check.empty": "No tool evidence was returned. Review every field.",
   "check.caveat": "Evidence supports this review; it does not guarantee that a ride offer is correct.",
-  "check.roadUnavailable": "Road distance is unavailable. Review the route and distance manually."
+  "check.roadUnavailable": "Road distance is unavailable. Review the route and distance manually.",
 } as const;

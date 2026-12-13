@@ -82,47 +82,23 @@ export default async function NewRidePage({ searchParams }: NewRidePageProps) {
   if (!user) redirect("/login?next=/rides/new");
   if (!(await getProfileCompletion(user.id)).complete) redirect("/onboarding");
 
-  const [
-    { data: cities, error: citiesError },
-    { data: pickupPoints, error: pickupError },
-    carsResult,
-    carModelsResult,
-  ] = await Promise.all([
-      supabase.from("cities").select("id, name_en, name_mk").order("name_en"),
-      supabase
-        .from("pickup_points")
-        .select("id, city_id, name_en, name_mk")
-        .order("name_en"),
-      supabase
-        .from("cars")
-        .select("id, make, model, fuel_type, consumption_l_100km, color, plate_last3, seats_total")
-        .eq("owner_id", user.id)
-        .order("created_at"),
-      supabase
-        .from("car_models")
-        .select(
-          "id, make, model, engine_size_l, fuel_type, consumption_l_100km, release_year",
-        )
-        .order("make")
-        .order("model"),
-    ]);
+  const [{ data: cities, error: citiesError }, { data: pickupPoints, error: pickupError }, carsResult, carModelsResult] = await Promise.all([
+    supabase.from("cities").select("id, name_en, name_mk").order("name_en"),
+    supabase.from("pickup_points").select("id, city_id, name_en, name_mk").order("name_en"),
+    supabase.from("cars").select("id, make, model, fuel_type, consumption_l_100km, color, plate_last3, seats_total").eq("owner_id", user.id).order("created_at"),
+    supabase.from("car_models").select("id, make, model, engine_size_l, fuel_type, consumption_l_100km, release_year").order("make").order("model"),
+  ]);
 
   if (citiesError || pickupError || carsResult.error || carModelsResult.error) {
     throw new Error("Unable to load the ride form catalogs.");
   }
 
   const { fixture, import: importId } = await searchParams;
-  const usingDevelopmentFixture =
-    process.env.NODE_ENV !== "production" && fixture === "imported";
+  const usingDevelopmentFixture = process.env.NODE_ENV !== "production" && fixture === "imported";
   let initialDraft = usingDevelopmentFixture ? developmentImportFixture() : emptyDraft();
 
   if (importId) {
-    const { data: imported } = await supabase
-      .from("imports")
-      .select("id, parsed_json")
-      .eq("id", importId)
-      .eq("created_by", user.id)
-      .maybeSingle();
+    const { data: imported } = await supabase.from("imports").select("id, parsed_json").eq("id", importId).eq("created_by", user.id).maybeSingle();
     const parsed = parsedRidePostSchema.safeParse(imported?.parsed_json);
     if (imported && parsed.success) {
       initialDraft = { ...parsed.data.draft, importId: imported.id };
@@ -130,24 +106,26 @@ export default async function NewRidePage({ searchParams }: NewRidePageProps) {
   }
 
   return (
-    <><main id="main-content" className="px-4 py-10 text-slate-950 sm:px-6">
-      <div className="mx-auto max-w-4xl">
-        <OfferRideHeading />
+    <>
+      <main id="main-content" className="px-4 py-10 text-slate-950 sm:px-6">
+        <div className="mx-auto max-w-4xl">
+          <OfferRideHeading />
 
-        <div className="surface-card mt-8 p-4 sm:p-6">
-          <OfferWorkspace
-            userId={user.id}
-            carModels={carModelsResult.data}
-            cars={carsResult.data}
-            cities={cities}
-            initialDraft={initialDraft}
-            pickupPoints={pickupPoints}
-            fuelPrices={fuelPriceConfig()}
-            submissionId={randomUUID()}
-            isImportedDraft={initialDraft.source === "imported"}
-          />
+          <div className="surface-card mt-8 p-4 sm:p-6">
+            <OfferWorkspace
+              userId={user.id}
+              carModels={carModelsResult.data}
+              cars={carsResult.data}
+              cities={cities}
+              initialDraft={initialDraft}
+              pickupPoints={pickupPoints}
+              fuelPrices={fuelPriceConfig()}
+              submissionId={randomUUID()}
+              isImportedDraft={initialDraft.source === "imported"}
+            />
+          </div>
         </div>
-      </div>
-    </main></>
+      </main>
+    </>
   );
 }

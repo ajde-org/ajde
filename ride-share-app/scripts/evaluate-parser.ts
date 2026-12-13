@@ -1,11 +1,7 @@
 import { loadEnvConfig } from "@next/env";
 
 import fixtures from "../fixtures/posts/posts.json";
-import {
-  parseRidePost,
-  type ParserCity,
-  type ParserPickupPoint,
-} from "../lib/ai/parse-ride-post";
+import { parseRidePost, type ParserCity, type ParserPickupPoint } from "../lib/ai/parse-ride-post";
 
 loadEnvConfig(process.cwd());
 
@@ -41,10 +37,7 @@ const pickupPoints: ParserPickupPoint[] = [
 
 async function main() {
   const fields = ["classification", "route", "departure", "seats", "price"] as const;
-  const correct = Object.fromEntries(fields.map((field) => [field, 0])) as Record<
-    (typeof fields)[number],
-    number
-  >;
+  const correct = Object.fromEntries(fields.map(field => [field, 0])) as Record<(typeof fields)[number], number>;
   const rows: Array<Record<string, string | number>> = [];
 
   for (const fixture of fixtures) {
@@ -56,15 +49,10 @@ async function main() {
     });
     const departureMatches =
       parsed.draft.departureAt === fixture.expected.departure ||
-      (parsed.draft.departureAt !== null &&
-        fixture.expected.departure !== null &&
-        new Date(parsed.draft.departureAt).getTime() ===
-          new Date(fixture.expected.departure).getTime());
+      (parsed.draft.departureAt !== null && fixture.expected.departure !== null && new Date(parsed.draft.departureAt).getTime() === new Date(fixture.expected.departure).getTime());
     const checks = {
       classification: parsed.classification === fixture.expected.classification,
-      route:
-        parsed.draft.origin.cityId === fixture.expected.originCityId &&
-        parsed.draft.destination.cityId === fixture.expected.destinationCityId,
+      route: parsed.draft.origin.cityId === fixture.expected.originCityId && parsed.draft.destination.cityId === fixture.expected.destinationCityId,
       departure: departureMatches,
       seats: parsed.draft.seatsTotal === fixture.expected.seats,
       price: parsed.draft.pricePerSeatMkd === fixture.expected.price,
@@ -87,7 +75,7 @@ async function main() {
 
   console.table(rows);
   console.table(
-    fields.map((field) => ({
+    fields.map(field => ({
       field,
       correct: `${correct[field]}/${fixtures.length}`,
       accuracy: `${Math.round((correct[field] / fixtures.length) * 100)}%`,

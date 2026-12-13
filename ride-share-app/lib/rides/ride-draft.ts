@@ -1,27 +1,9 @@
 import { z } from "zod";
 import { latestDeparture, RIDE_LIMITS } from "./ride-limits";
 
-export const RIDE_TAGS = [
-  "flexible_pickup",
-  "luggage_space",
-  "music",
-  "no_smoking",
-  "pets_allowed",
-  "quiet_ride",
-] as const;
+export const RIDE_TAGS = ["flexible_pickup", "luggage_space", "music", "no_smoking", "pets_allowed", "quiet_ride"] as const;
 
-export const RIDE_DRAFT_FIELDS = [
-  "origin",
-  "destination",
-  "departureAt",
-  "distanceKm",
-  "seatsTotal",
-  "car",
-  "pricePerSeatMkd",
-  "notes",
-  "tags",
-  "genderPreference",
-] as const;
+export const RIDE_DRAFT_FIELDS = ["origin", "destination", "departureAt", "distanceKm", "seatsTotal", "car", "pricePerSeatMkd", "notes", "tags", "genderPreference"] as const;
 
 const nullableIdSchema = z.number().int().positive().nullable();
 const nullableTextSchema = z.string().trim().min(1).nullable();
@@ -30,13 +12,7 @@ export const rideDraftFieldSchema = z.enum(RIDE_DRAFT_FIELDS);
 
 export const rideDraftWarningSchema = z.object({
   field: rideDraftFieldSchema.nullable(),
-  code: z.enum([
-    "ambiguous",
-    "low_confidence",
-    "missing",
-    "needs_review",
-    "unsupported",
-  ]),
+  code: z.enum(["ambiguous", "low_confidence", "missing", "needs_review", "unsupported"]),
   message: z.string().trim().min(1).max(300),
   translationMk: z.object({ source: z.string().max(300), text: z.string().trim().min(1).max(1200) }).optional(),
 });
@@ -61,9 +37,7 @@ export const rideDraftCarSchema = z.object({
   carModelId: nullableIdSchema,
   make: nullableTextSchema,
   model: nullableTextSchema,
-  fuelType: z
-    .enum(["petrol", "diesel", "hybrid", "electric", "lpg", "other"])
-    .nullable(),
+  fuelType: z.enum(["petrol", "diesel", "hybrid", "electric", "lpg", "other"]).nullable(),
   consumptionL100Km: z.number().positive().nullable(),
   color: nullableTextSchema,
   plateLast3: z
@@ -122,8 +96,13 @@ const publishableRideDraftBaseSchema = rideDraftSchema.extend({
   seatsTotal: z.number().int().min(RIDE_LIMITS.seats.min).max(RIDE_LIMITS.seats.max),
   carId: z.uuid(),
   // Price is optional: a ride published without one is free, stored as 0.
-  pricePerSeatMkd: z.number().int().min(RIDE_LIMITS.priceMkd.min).max(RIDE_LIMITS.priceMkd.max, "Price per seat must be between 0 and 3,000 MKD")
-    .nullable().transform((price) => price ?? 0),
+  pricePerSeatMkd: z
+    .number()
+    .int()
+    .min(RIDE_LIMITS.priceMkd.min)
+    .max(RIDE_LIMITS.priceMkd.max, "Price per seat must be between 0 and 3,000 MKD")
+    .nullable()
+    .transform(price => price ?? 0),
   distanceKm: z.number().min(RIDE_LIMITS.distanceKm.min, "Distance must be at least 1 km").max(RIDE_LIMITS.distanceKm.max, "Distance must be no more than 600 km").nullable(),
   genderPreference: z.enum(["any", "same_as_driver"]),
 });
@@ -137,9 +116,7 @@ type PublishableSchemaOptions = {
  * Create the schema at validation time so the future-date check uses a fresh
  * clock on both the client and the server.
  */
-export function createPublishableRideDraftSchema({
-  now = new Date(),
-}: PublishableSchemaOptions = {}) {
+export function createPublishableRideDraftSchema({ now = new Date() }: PublishableSchemaOptions = {}) {
   return publishableRideDraftBaseSchema.superRefine((draft, context) => {
     if (draft.origin.cityId === draft.destination.cityId) {
       context.addIssue({
@@ -179,6 +156,4 @@ export function createPublishableRideDraftSchema({
   });
 }
 
-export type PublishableRideDraft = z.infer<
-  ReturnType<typeof createPublishableRideDraftSchema>
->;
+export type PublishableRideDraft = z.infer<ReturnType<typeof createPublishableRideDraftSchema>>;

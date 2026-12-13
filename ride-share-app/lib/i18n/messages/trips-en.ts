@@ -89,5 +89,5 @@ export const tripsEn = {
   "tripAction.cancelFailed": "The booking could not be cancelled.",
   "tripAction.cancelled": "Booking cancelled.",
   "tripAction.accepted": "Request accepted.",
-  "tripAction.declined": "Request declined."
+  "tripAction.declined": "Request declined.",
 } as const;

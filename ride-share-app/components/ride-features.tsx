@@ -14,10 +14,13 @@ const features = {
   no_smoking: { label: "No smoking", icon: "noSmoking" },
   pets_allowed: { label: "Pets allowed", icon: "paw" },
   quiet_ride: { label: "Quiet ride", icon: "quiet" },
-} satisfies Record<(typeof RIDE_TAGS)[number], {
-  label: string;
-  icon: ComponentProps<typeof UiIcon>["name"];
-}>;
+} satisfies Record<
+  (typeof RIDE_TAGS)[number],
+  {
+    label: string;
+    icon: ComponentProps<typeof UiIcon>["name"];
+  }
+>;
 
 export function RideFeatures({ tags }: { tags: string[] }) {
   const { t } = useI18n();

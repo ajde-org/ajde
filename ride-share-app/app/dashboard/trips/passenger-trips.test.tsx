@@ -30,12 +30,21 @@ const states = [
   ["requested", "completed"],
 ] as const;
 const bookings = states.map(([status], index) => ({
-  id: `booking-${index}`, ride_id: `ride-${index}`, seats: 2, message: null,
-  status, created_at: "2026-09-20T12:00:00Z",
+  id: `booking-${index}`,
+  ride_id: `ride-${index}`,
+  seats: 2,
+  message: null,
+  status,
+  created_at: "2026-09-20T12:00:00Z",
 }));
 const rides = states.map(([, status], index) => ({
-  id: `ride-${index}`, driver_id: "driver", departure_at: "2026-09-22T12:30:00Z",
-  origin_city_id: 1, dest_city_id: 2, price_per_seat_mkd: 300, status,
+  id: `ride-${index}`,
+  driver_id: "driver",
+  departure_at: "2026-09-22T12:30:00Z",
+  origin_city_id: 1,
+  dest_city_id: 2,
+  price_per_seat_mkd: 300,
+  status,
 }));
 let tables: Record<string, unknown[]>;
 const eq = vi.fn();
@@ -47,8 +56,12 @@ beforeEach(() => {
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(new Date("2026-09-21T12:00:00Z"));
   tables = {
-    bookings, rides,
-    cities: [{ id: 1, name_en: "Skopje" }, { id: 2, name_en: "Bitola" }],
+    bookings,
+    rides,
+    cities: [
+      { id: 1, name_en: "Skopje" },
+      { id: 2, name_en: "Bitola" },
+    ],
     profiles: [{ id: "driver", full_name: "Test Driver", phone: "+38970123456", instagram: null, facebook: null }],
   };
   eq.mockClear();
@@ -58,7 +71,10 @@ beforeEach(() => {
     from: (table: string) => {
       const query = {
         select: () => query,
-        eq: (...args: unknown[]) => { eq(...args); return query; },
+        eq: (...args: unknown[]) => {
+          eq(...args);
+          return query;
+        },
         order: async () => ({ data: tables[table], error: null }),
         in: async () => ({ data: tables[table], error: null }),
       };
@@ -68,7 +84,7 @@ beforeEach(() => {
     rpc: async (name: string, args: { profile_ids: string[] }) => {
       contactRequests(name, args.profile_ids);
       if (contactsFail) return { data: null, error: { message: "Database unavailable" } };
-      return { data: (tables.profiles as { id: string }[]).filter((profile) => args.profile_ids.includes(profile.id)), error: null };
+      return { data: (tables.profiles as { id: string }[]).filter(profile => args.profile_ids.includes(profile.id)), error: null };
     },
   } as unknown as Awaited<ReturnType<typeof createClient>>);
 });
@@ -92,8 +108,7 @@ it.each<[TripStatusFilter, number, string[]]>([
   for (const label of ["Active 2", "Completed 1", "Cancelled 2", "All 7"]) {
     expect(nav.getByRole("link", { name: label })).toBeTruthy();
   }
-  expect(nav.getByRole("link", { current: "page" }).getAttribute("href"))
-    .toBe(filter === "active" ? "/dashboard/trips" : `/dashboard/trips?status=${filter}`);
+  expect(nav.getByRole("link", { current: "page" }).getAttribute("href")).toBe(filter === "active" ? "/dashboard/trips" : `/dashboard/trips?status=${filter}`);
 });
 
 it("separates the departure, seat price, total and contact on confirmed cards", async () => {
@@ -132,7 +147,11 @@ it("shows a filter-specific empty state while retaining counts and navigation", 
 });
 
 it("keeps driver filter links in the driver view", () => {
-  render(<TripStatusFilterNav view="driver" filter="completed" counts={{ active: 2, completed: 1, cancelled: 0, all: 3 }}>Rides</TripStatusFilterNav>);
+  render(
+    <TripStatusFilterNav view="driver" filter="completed" counts={{ active: 2, completed: 1, cancelled: 0, all: 3 }}>
+      Rides
+    </TripStatusFilterNav>,
+  );
   expect(screen.getByRole("link", { name: "Completed 1" }).getAttribute("href")).toBe("/dashboard/trips?view=driver&status=completed");
   expect(screen.getByRole("link", { name: "Active 2" }).getAttribute("href")).toBe("/dashboard/trips?view=driver");
 });

@@ -8,20 +8,12 @@ import { type FormEvent, useState } from "react";
 import { searchQueryResultSchema } from "@/lib/ai/search-query-schema";
 import { clearSearchParams, needsManualReview, searchResultParams } from "@/lib/rides/ride-filters";
 
-export function NaturalLanguageSearch({
-  currentParams,
-  initialQuery,
-}: {
-  currentParams: string;
-  initialQuery: string;
-}) {
+export function NaturalLanguageSearch({ currentParams, initialQuery }: { currentParams: string; initialQuery: string }) {
   const recovery = useAiRecovery();
   return <SearchForm key={initialQuery} {...{ currentParams, initialQuery, recovery }} />;
 }
 
-function SearchForm({ currentParams, initialQuery, recovery }: {
-  currentParams: string; initialQuery: string; recovery: ReturnType<typeof useAiRecovery>;
-}) {
+function SearchForm({ currentParams, initialQuery, recovery }: { currentParams: string; initialQuery: string; recovery: ReturnType<typeof useAiRecovery> }) {
   const { t } = useI18n();
   const router = useRouter();
   const [query, setQuery] = useState(initialQuery);
@@ -54,11 +46,7 @@ function SearchForm({ currentParams, initialQuery, recovery }: {
         return;
       }
 
-      const result = searchQueryResultSchema.safeParse(
-        typeof payload === "object" && payload !== null && "result" in payload
-          ? payload.result
-          : null,
-      );
+      const result = searchQueryResultSchema.safeParse(typeof payload === "object" && payload !== null && "result" in payload ? payload.result : null);
       if (!result.success) {
         setError("discovery.invalidResult");
         return;
@@ -85,35 +73,33 @@ function SearchForm({ currentParams, initialQuery, recovery }: {
 
   return (
     <section className="mt-10">
-      <label className="block text-sm font-semibold text-slate-600" htmlFor="natural-search">{t("discovery.describe")}</label>
+      <label className="block text-sm font-semibold text-slate-600" htmlFor="natural-search">
+        {t("discovery.describe")}
+      </label>
       <form className="mt-4 flex flex-col gap-4 sm:flex-row" onSubmit={submit}>
         <input
           id="natural-search"
           value={query}
-          onChange={(event) => setQuery(event.target.value)}
+          onChange={event => setQuery(event.target.value)}
           maxLength={300}
           placeholder={t("discovery.placeholder")}
           className="min-h-[52px] min-w-0 flex-1 rounded-xl border border-slate-200 bg-white px-4 py-3 text-slate-950 outline-none focus:border-brand-600 focus:ring-2 focus:ring-brand-100"
         />
-        <button
-          type="submit"
-          disabled={pending || recovery.blocked}
-          className="btn-primary px-5 py-3 disabled:opacity-50"
-        >
+        <button type="submit" disabled={pending || recovery.blocked} className="btn-primary px-5 py-3 disabled:opacity-50">
           {pending ? t("discovery.interpreting") : t("discovery.search")}
         </button>
         {initialQuery ? (
-          <button
-            type="button"
-            onClick={clearSearch}
-            className="rounded-xl border border-slate-200 px-4 py-3 font-semibold text-slate-600 hover:bg-slate-100 hover:text-slate-950"
-          >
+          <button type="button" onClick={clearSearch} className="rounded-xl border border-slate-200 px-4 py-3 font-semibold text-slate-600 hover:bg-slate-100 hover:text-slate-950">
             {t("discovery.clear")}
           </button>
         ) : null}
       </form>
       <AiRetryNotice action="search" recovery={recovery} />
-      {error ? <p role="alert" className="mt-3 rounded-xl bg-white px-4 py-3 text-sm text-brand-700">{t(error)}</p> : null}
+      {error ? (
+        <p role="alert" className="mt-3 rounded-xl bg-white px-4 py-3 text-sm text-brand-700">
+          {t(error)}
+        </p>
+      ) : null}
     </section>
   );
 }

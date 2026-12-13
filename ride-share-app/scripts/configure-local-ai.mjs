@@ -23,7 +23,9 @@ const sql = `begin;
     where policy_group = 'explicit';
   commit;`;
 const result = spawnSync(process.env.PSQL_BIN || "psql", [url, "-X", "-q", "-v", "ON_ERROR_STOP=1", "-c", sql], {
-  encoding: "utf8", windowsHide: true, timeout: 30000,
+  encoding: "utf8",
+  windowsHide: true,
+  timeout: 30000,
 });
 if (result.error || result.status !== 0) {
   console.error("Could not configure the local AI profile. Check PSQL_BIN, local credentials, and migrations.");

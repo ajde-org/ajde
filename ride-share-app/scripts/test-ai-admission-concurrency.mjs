@@ -12,7 +12,8 @@ const psql = process.env.PSQL_BIN || "psql";
 async function query(sql) {
   try {
     const { stdout } = await run(psql, [databaseUrl, "-X", "-qAt", "-v", "ON_ERROR_STOP=1", "-c", sql], {
-      timeout: 30_000, env: { ...process.env, PGCLIENTENCODING: "UTF8" },
+      timeout: 30_000,
+      env: { ...process.env, PGCLIENTENCODING: "UTF8" },
     });
     return stdout.trim();
   } catch (error) {

@@ -11,17 +11,32 @@ function saveRecoveryFixture(name: string) {
   const directory = process.env.AI_RECOVERY_FIXTURE_DIR;
   if (!directory) return;
   mkdirSync(directory, { recursive: true });
-  writeFileSync(join(directory, `${name}.html`), `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"></head><body><main class="mx-auto max-w-3xl p-4">${document.body.innerHTML}</main></body></html>`);
+  writeFileSync(
+    join(directory, `${name}.html`),
+    `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"></head><body><main class="mx-auto max-w-3xl p-4">${document.body.innerHTML}</main></body></html>`,
+  );
 }
 
-afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
-const cities = [{ id: 1, name_en: "Skopje" }, { id: 2, name_en: "Bitola" }];
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+const cities = [
+  { id: 1, name_en: "Skopje" },
+  { id: 2, name_en: "Bitola" },
+];
 const transcript = "Возам Битола → Скопје утре 08:30, 3 mesta 🚗";
 const post = (text = transcript, kind = "offer") => ({ text, kind, confidence: 0.8 });
 const file = () => new File(["image fixture"], "ride.png", { type: "image/png" });
-const review = { importId: "10000000-0000-4000-8000-000000000001", parsed: {
-  classification: "offer", sourceLanguage: "mk", draft: { ...emptyOfferDraft(), source: "imported" },
-}, check: { status: "unavailable", trace: [] } };
+const review = {
+  importId: "10000000-0000-4000-8000-000000000001",
+  parsed: {
+    classification: "offer",
+    sourceLanguage: "mk",
+    draft: { ...emptyOfferDraft(), source: "imported" },
+  },
+  check: { status: "unavailable", trace: [] },
+};
 async function screenshotMode() {
   await userEvent.click(screen.getByRole("button", { name: "Facebook screenshot" }));
 }
@@ -136,7 +151,15 @@ it("shows only the active input, preserves Viber text across toggles, and submit
 });
 
 it("reads a Facebook screenshot and explicitly parses only the selected post", async () => {
-  const transport = vi.fn<typeof fetch>().mockResolvedValueOnce(Response.json({ posts: [post(), post("Барам превоз утре", "request"), post("Здраво 👋", "other")] }, { headers: { "X-AI-Next-Action-At": new Date(Date.now() + 240_000).toISOString(), "X-AI-Screenshot-Request": "95000000-0000-4000-8000-000000000021" } })).mockResolvedValueOnce(Response.json(review));
+  const transport = vi
+    .fn<typeof fetch>()
+    .mockResolvedValueOnce(
+      Response.json(
+        { posts: [post(), post("Барам превоз утре", "request"), post("Здраво 👋", "other")] },
+        { headers: { "X-AI-Next-Action-At": new Date(Date.now() + 240_000).toISOString(), "X-AI-Screenshot-Request": "95000000-0000-4000-8000-000000000021" } },
+      ),
+    )
+    .mockResolvedValueOnce(Response.json(review));
   vi.stubGlobal("fetch", transport);
   render(<ImportRideForm cities={cities} pipelineEnabled />);
   await screenshotMode();
@@ -155,8 +178,7 @@ it("reads a Facebook screenshot and explicitly parses only the selected post", a
   expect(transport.mock.calls[0][0]).toBe("/api/parse/screenshot");
   expect(transport.mock.calls[0][1]?.body).toBeInstanceOf(FormData);
   expect(transport.mock.calls[1][0]).toBe("/api/parse");
-  expect((transport.mock.calls[0][1]?.headers as Record<string, string>)["Idempotency-Key"])
-    .not.toBe((transport.mock.calls[1][1]?.headers as Record<string, string>)["Idempotency-Key"]);
+  expect((transport.mock.calls[0][1]?.headers as Record<string, string>)["Idempotency-Key"]).not.toBe((transport.mock.calls[1][1]?.headers as Record<string, string>)["Idempotency-Key"]);
   expect(JSON.parse(String(transport.mock.calls[1][1]?.body))).toEqual({ text: transcript, sourceHint: "facebook", screenshotRequestId: "95000000-0000-4000-8000-000000000021" });
   expect(screen.getByRole("link", { name: "Continue to editable ride form" })).toBeTruthy();
   expect(screen.getByText(/Your draft is ready/).className).toContain("bg-slate-50");
@@ -178,11 +200,16 @@ it("retains a denied screenshot and offers a deliberate retry without rereading 
   expect(transport).toHaveBeenCalledTimes(1);
   await userEvent.click(screen.getByRole("button", { name: "Viber text" }));
   expect(screen.getByRole("textbox", { name: "Post text" })).toHaveProperty("disabled", false);
-  expect(screen.getByText(/You’ve used all your AI requests for creating rides from free-flow text/).textContent).toBe(`You’ve used all your AI requests for creating rides from free-flow text. Please retry at ${time}. In the meantime, you can enter your ride details manually.`);
+  expect(screen.getByText(/You’ve used all your AI requests for creating rides from free-flow text/).textContent).toBe(
+    `You’ve used all your AI requests for creating rides from free-flow text. Please retry at ${time}. In the meantime, you can enter your ride details manually.`,
+  );
 });
 
 it("retries dropped screenshots and clears the selected draft when the image is removed", async () => {
-  const transport = vi.fn<typeof fetch>().mockRejectedValueOnce(new Error("offline")).mockResolvedValueOnce(Response.json({ posts: [post()] }));
+  const transport = vi
+    .fn<typeof fetch>()
+    .mockRejectedValueOnce(new Error("offline"))
+    .mockResolvedValueOnce(Response.json({ posts: [post()] }));
   vi.stubGlobal("fetch", transport);
   render(<ImportRideForm cities={cities} pipelineEnabled />);
   await screenshotMode();
@@ -228,7 +255,8 @@ it("hides screenshot mode when the pipeline is disabled", () => {
 });
 
 it("rejects oversized uploads without requesting the reader", async () => {
-  const transport = vi.fn(); vi.stubGlobal("fetch", transport);
+  const transport = vi.fn();
+  vi.stubGlobal("fetch", transport);
   render(<ImportRideForm cities={cities} pipelineEnabled />);
   await screenshotMode();
   await userEvent.upload(screen.getByLabelText(/Or upload a screenshot/), new File([new Uint8Array(4 * 1024 * 1024 + 1)], "large.png", { type: "image/png" }));
@@ -238,7 +266,15 @@ it("rejects oversized uploads without requesting the reader", async () => {
 
 it("blocks mode switching and parsing during a screenshot read", async () => {
   let finish: (response: Response) => void = () => {};
-  vi.stubGlobal("fetch", vi.fn(() => new Promise<Response>(resolve => { finish = resolve; })));
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(
+      () =>
+        new Promise<Response>(resolve => {
+          finish = resolve;
+        }),
+    ),
+  );
   render(<ImportRideForm cities={cities} pipelineEnabled />);
   await screenshotMode();
   await userEvent.upload(screen.getByLabelText(/Or upload a screenshot/), file());
@@ -252,24 +288,44 @@ it("blocks mode switching and parsing during a screenshot read", async () => {
 
 it("shows only the screenshot allowance warning when uploading another image", async () => {
   const transport = vi.fn<typeof fetch>();
-  transport.mockResolvedValueOnce(Response.json({ posts: [post()] }, { headers: {
-    "X-AI-Screenshot-Request": screenshotId,
-    "X-AI-Allowance-Full-At": new Date(Date.now() + 240_000).toISOString(),
-  } }));
+  transport.mockResolvedValueOnce(
+    Response.json(
+      { posts: [post()] },
+      {
+        headers: {
+          "X-AI-Screenshot-Request": screenshotId,
+          "X-AI-Allowance-Full-At": new Date(Date.now() + 240_000).toISOString(),
+        },
+      },
+    ),
+  );
   vi.stubGlobal("fetch", transport);
   render(<ImportRideForm cities={cities} pipelineEnabled />);
   await screenshotMode();
   await userEvent.upload(screen.getByLabelText(/Or upload a screenshot/), file());
   await userEvent.click(await screen.findByRole("button", { name: "Use this post" }));
   let finish!: (response: Response) => void;
-  transport.mockImplementationOnce(() => new Promise<Response>(resolve => { finish = resolve; }));
+  transport.mockImplementationOnce(
+    () =>
+      new Promise<Response>(resolve => {
+        finish = resolve;
+      }),
+  );
   await userEvent.upload(screen.getByLabelText(/Or upload a screenshot/), file());
   expect(screen.getByText(/Warning:.*image-parsing/)).toBeTruthy();
   expect(screen.queryByText(/Warning:.*free-flow text/)).toBeNull();
   saveRecoveryFixture("screenshot-upload-warning");
-  finish(Response.json({}, { status: 502, headers: {
-    "X-AI-Allowance-Full-At": new Date(Date.now() + 240_000).toISOString(),
-  } }));
+  finish(
+    Response.json(
+      {},
+      {
+        status: 502,
+        headers: {
+          "X-AI-Allowance-Full-At": new Date(Date.now() + 240_000).toISOString(),
+        },
+      },
+    ),
+  );
   await screen.findByRole("alert");
   expect(screen.queryByText(/Warning:.*free-flow text/)).toBeNull();
   await userEvent.click(screen.getByRole("button", { name: "Viber text" }));
@@ -277,9 +333,14 @@ it("shows only the screenshot allowance warning when uploading another image", a
 });
 
 it("keeps the last successful read and blocks the next upload immediately", async () => {
-  const transport = vi.fn<typeof fetch>().mockResolvedValue(Response.json({ posts: [post()] }, {
-    headers: { "X-AI-Next-Action-At": new Date(Date.now() + 60_000).toISOString() },
-  }));
+  const transport = vi.fn<typeof fetch>().mockResolvedValue(
+    Response.json(
+      { posts: [post()] },
+      {
+        headers: { "X-AI-Next-Action-At": new Date(Date.now() + 60_000).toISOString() },
+      },
+    ),
+  );
   vi.stubGlobal("fetch", transport);
   render(<ImportRideForm cities={cities} pipelineEnabled />);
   await screenshotMode();

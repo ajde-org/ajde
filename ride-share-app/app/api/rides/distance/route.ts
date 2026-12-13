@@ -14,12 +14,16 @@ export async function POST(request: Request) {
   const { data: cities, error } = await supabase.from("cities").select("id, name_en, name_mk, lat, lng");
   if (error || !cities) return Response.json({ error: "Cities are unavailable. Enter km manually." }, { status: 503 });
   const find = (name: string) => cities.find(city => [city.name_en, city.name_mk].some(value => normalizeLocation(value) === normalizeLocation(name)));
-  const origin = find(input.data.originCity), destination = find(input.data.destinationCity);
+  const origin = find(input.data.originCity),
+    destination = find(input.data.destinationCity);
   if (!origin || !destination || origin.id === destination.id) return Response.json({ error: "Choose two different supported cities." }, { status: 400 });
   const result = await cachedRouteEstimate(supabase, origin.id, destination.id);
   if (result.ok) return Response.json({ distanceKm: result.distanceKm, durationMinutes: result.durationMinutes });
-  return Response.json({ error: result.error, ...("code" in result && result.code ? { code: result.code } : {}), ...(result.retryAfterMs === undefined ? {} : { retryAfterMs: result.retryAfterMs }) }, {
-    status: result.status,
-    headers: result.retryAfterSeconds === undefined ? undefined : { "Retry-After": String(result.retryAfterSeconds) },
-  });
+  return Response.json(
+    { error: result.error, ...("code" in result && result.code ? { code: result.code } : {}), ...(result.retryAfterMs === undefined ? {} : { retryAfterMs: result.retryAfterMs }) },
+    {
+      status: result.status,
+      headers: result.retryAfterSeconds === undefined ? undefined : { "Retry-After": String(result.retryAfterSeconds) },
+    },
+  );
 }

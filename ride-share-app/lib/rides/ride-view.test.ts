@@ -2,25 +2,18 @@ import { describe, expect, it } from "vitest";
 
 import { searchQueryResultSchema } from "../ai/search-query-schema";
 
-import {
-  clearSearchParams,
-  departureBoundsForFilters,
-  manualFilterParams,
-  matchesDepartureTime,
-  parseRideFilters,
-  searchResultParams,
-} from "./ride-filters";
+import { clearSearchParams, departureBoundsForFilters, manualFilterParams, matchesDepartureTime, parseRideFilters, searchResultParams } from "./ride-filters";
 import { localDayUtcBounds } from "./skopje-time";
 
 describe("ride feed filters", () => {
   it("preserves origin, destination and date, and ignores legacy seat URLs", () => {
-    expect(
-      parseRideFilters({ origin: "1", destination: "3", date: "2026-09-21", seats: "2" }),
-    ).toEqual({
+    expect(parseRideFilters({ origin: "1", destination: "3", date: "2026-09-21", seats: "2" })).toEqual({
       origin: 1,
       destination: 3,
       date: "2026-09-21",
-      dateTo: null, timeAfter: null, timeBefore: null,
+      dateTo: null,
+      timeAfter: null,
+      timeBefore: null,
       departureAfter: null,
       departureBefore: null,
       sameGenderOnly: false,
@@ -56,7 +49,9 @@ describe("ride feed filters", () => {
       origin: null,
       destination: null,
       date: null,
-      dateTo: null, timeAfter: null, timeBefore: null,
+      dateTo: null,
+      timeAfter: null,
+      timeBefore: null,
       departureAfter: null,
       departureBefore: null,
       sameGenderOnly: false,
@@ -119,11 +114,7 @@ describe("search precedence", () => {
   });
 
   it("replaces route and time filters, drops legacy seats, and preserves same-gender choice", () => {
-    const params = searchResultParams(
-      new URLSearchParams("origin=1&destination=2&date=2026-09-22&seats=4&sameGender=1"),
-      "Bitola Friday after 4",
-      result,
-    );
+    const params = searchResultParams(new URLSearchParams("origin=1&destination=2&date=2026-09-22&seats=4&sameGender=1"), "Bitola Friday after 4", result);
     expect(params.get("origin")).toBeNull();
     expect(params.get("destination")).toBe("3");
     expect(params.get("date")).toBeNull();
@@ -176,14 +167,23 @@ describe("recurring local clock filters", () => {
   });
   it("supports inclusive date ranges and upper-date-only searches", () => {
     const now = new Date("2026-09-21T10:00:00Z");
-    expect(departureBoundsForFilters(parseRideFilters({ date: "2026-09-22", dateTo: "2026-09-24" }), now))
-      .toEqual({ after: "2026-09-21T22:00:00.000Z", before: "2026-09-24T22:00:00.000Z" });
+    expect(departureBoundsForFilters(parseRideFilters({ date: "2026-09-22", dateTo: "2026-09-24" }), now)).toEqual({ after: "2026-09-21T22:00:00.000Z", before: "2026-09-24T22:00:00.000Z" });
     expect(departureBoundsForFilters(parseRideFilters({ dateTo: "2026-09-24" }), now).after).toBe(now.toISOString());
   });
   it("round-trips independent filters and clears stale values on a new search", () => {
-    const result = searchQueryResultSchema.parse({ originId: null, destinationId: 8,
-      departureAfter: null, departureBefore: null, requestedSeats: null, confidence: 1, warnings: [],
-      dateFrom: null, dateTo: null, timeAfter: "16:00", timeBefore: "18:00" });
+    const result = searchQueryResultSchema.parse({
+      originId: null,
+      destinationId: 8,
+      departureAfter: null,
+      departureBefore: null,
+      requestedSeats: null,
+      confidence: 1,
+      warnings: [],
+      dateFrom: null,
+      dateTo: null,
+      timeAfter: "16:00",
+      timeBefore: "18:00",
+    });
     const params = searchResultParams(new URLSearchParams("dateTo=2026-09-30&timeAfter=09:00"), "Ohrid around 5", result);
     expect(parseRideFilters(Object.fromEntries(params))).toMatchObject({ date: null, dateTo: null, timeAfter: "16:00", timeBefore: "18:00" });
     expect(clearSearchParams(params).toString()).toBe("");

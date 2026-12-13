@@ -9,7 +9,7 @@ describe("profile contacts", () => {
     expect(phoneSchema.safeParse(phone).success).toBe(false);
   });
   it.each(["https://facebook.com/student", "https://instagram.com/student", "https://x.com/student", "https://mastodon.social/@student", ""])("accepts optional social profile %s", socialUrl => {
-    expect(contactSchema.safeParse({phone:"+38970123456",socialUrl}).success).toBe(true);
+    expect(contactSchema.safeParse({ phone: "+38970123456", socialUrl }).success).toBe(true);
   });
   it.each(["javascript:alert(1)", "data:text/html,test", "http://x.com/student", "https://user:password@x.com/student", "not a URL"])("does not render unsafe profile %s", url => {
     expect(safeSocialUrl(url)).toBeNull();

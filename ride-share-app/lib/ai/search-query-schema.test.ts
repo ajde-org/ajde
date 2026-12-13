@@ -40,8 +40,6 @@ describe("search query result contract", () => {
 
   it("converts Friday after 16:00 using the explicit Skopje timezone", () => {
     const fixedFriday = "2026-09-25";
-    expect(zonedDateTimeToUtc(fixedFriday, 16, 0, "Europe/Skopje")).toBe(
-      "2026-09-25T14:00:00.000Z",
-    );
+    expect(zonedDateTimeToUtc(fixedFriday, 16, 0, "Europe/Skopje")).toBe("2026-09-25T14:00:00.000Z");
   });
 });

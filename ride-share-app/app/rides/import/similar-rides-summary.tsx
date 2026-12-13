@@ -6,7 +6,7 @@ import { formatDateTime, formatMoney, formatNumber, plural } from "@/lib/i18n/fo
 export type ImportCity = { id: number; name_en: string; name_mk?: string };
 export function importCityName(cities: ImportCity[], id: number, locale: "en" | "mk") {
   const city = cities.find(city => city.id === id);
-  return locale === "mk" ? city?.name_mk ?? city?.name_en : city?.name_en;
+  return locale === "mk" ? (city?.name_mk ?? city?.name_en) : city?.name_en;
 }
 
 export function SimilarRidesSummary({ entry, cities }: { entry: CheckTraceEntry; cities: ImportCity[] }) {
@@ -16,15 +16,23 @@ export function SimilarRidesSummary({ entry, cities }: { entry: CheckTraceEntry;
   const origin = importCityName(cities, args.originCityId, locale) ?? t("check.origin");
   const destination = importCityName(cities, args.destinationCityId, locale) ?? t("check.destination");
   if (!entry.result.rides.length) return <li>{t("check.noMatches", { origin, destination })}</li>;
-  return <li>
-    <p>{t("check.matches", { origin, destination })}</p>
-    <ul className="mt-1 space-y-1 pl-4">
-      {entry.result.rides.map(ride => <li key={ride.id}>
-        <a className="underline" href={`/rides/${ride.id}`} target="_blank" rel="noreferrer">
-          {t(`check.match.${plural(locale, ride.seatsAvailable)}`, { departure: formatDateTime(locale, ride.departureAt), price: ride.pricePerSeatMkd === null ? t("check.priceUnknown") : t("check.seatPrice", { price: formatMoney(locale, ride.pricePerSeatMkd) }), seats: formatNumber(locale, ride.seatsAvailable) })}
-        </a>
-      </li>)}
-    </ul>
-    <p className="mt-1">{t("check.matchCaveat")}</p>
-  </li>;
+  return (
+    <li>
+      <p>{t("check.matches", { origin, destination })}</p>
+      <ul className="mt-1 space-y-1 pl-4">
+        {entry.result.rides.map(ride => (
+          <li key={ride.id}>
+            <a className="underline" href={`/rides/${ride.id}`} target="_blank" rel="noreferrer">
+              {t(`check.match.${plural(locale, ride.seatsAvailable)}`, {
+                departure: formatDateTime(locale, ride.departureAt),
+                price: ride.pricePerSeatMkd === null ? t("check.priceUnknown") : t("check.seatPrice", { price: formatMoney(locale, ride.pricePerSeatMkd) }),
+                seats: formatNumber(locale, ride.seatsAvailable),
+              })}
+            </a>
+          </li>
+        ))}
+      </ul>
+      <p className="mt-1">{t("check.matchCaveat")}</p>
+    </li>
+  );
 }

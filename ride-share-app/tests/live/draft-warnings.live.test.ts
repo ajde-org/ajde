@@ -7,7 +7,10 @@ import { mk } from "@/lib/i18n/messages/mk";
 import type { RideDraftWarning } from "@/lib/rides/ride-draft";
 
 const now = new Date("2026-11-01T08:00:00Z");
-const cities = [{ id: 1, name_en: "Skopje", name_mk: "Скопје", aliases: [] }, { id: 2, name_en: "Veles", name_mk: "Велес", aliases: [] }];
+const cities = [
+  { id: 1, name_en: "Skopje", name_mk: "Скопје", aliases: [] },
+  { id: 2, name_en: "Veles", name_mk: "Велес", aliases: [] },
+];
 function checkWarnings(warnings: RideDraftWarning[]) {
   const generated = warnings.filter(warning => warning.translationMk);
   expect(generated.length).toBeGreaterThan(0);
@@ -23,12 +26,17 @@ function checkWarnings(warnings: RideDraftWarning[]) {
 
 it("generates bilingual import warnings without losing approximate time evidence", async () => {
   const result = await parseRidePost("Nudam prevoz Skopje do Veles utre okolu 11 casot, 3 mesta, cena po dogovor.", {
-    cities: cities.map(city => ({ id: city.id, nameEn: city.name_en, nameMk: city.name_mk, aliases: [] })), pickupPoints: [], now,
+    cities: cities.map(city => ({ id: city.id, nameEn: city.name_en, nameMk: city.name_mk, aliases: [] })),
+    pickupPoints: [],
+    now,
   });
   expect(result.classification).toBe("offer");
   expect(result.draft.pricePerSeatMkd).toBeNull();
   checkWarnings(result.draft.warnings);
-  const time = result.draft.warnings.filter(warning => warning.field === "departureAt" && warning.translationMk).map(warning => warning.translationMk!.text).join(" ");
+  const time = result.draft.warnings
+    .filter(warning => warning.field === "departureAt" && warning.translationMk)
+    .map(warning => warning.translationMk!.text)
+    .join(" ");
   expect(time).toMatch(/11/);
   expect(time).toMatch(/околу|приближ/i);
   expect(result.draft.warnings).not.toContainEqual(expect.objectContaining({ message: "The post did not include a departure time; choose it manually." }));
@@ -36,9 +44,16 @@ it("generates bilingual import warnings without losing approximate time evidence
 });
 
 it("generates bilingual offer warnings for a weekday with missing time", async () => {
-  const result = await parseOfferDescription({ text: "Nudam prevoz Skopje do Veles petok, 3 mesta, cena po dogovor.", mode: "create" }, {
-    cities, pickupPoints: [], cars: [], carModels: [], now,
-  });
+  const result = await parseOfferDescription(
+    { text: "Nudam prevoz Skopje do Veles petok, 3 mesta, cena po dogovor.", mode: "create" },
+    {
+      cities,
+      pickupPoints: [],
+      cars: [],
+      carModels: [],
+      now,
+    },
+  );
   expect(result.trips[0].draft.departureAt).toBeNull();
   expect(result.trips[0].draft.pricePerSeatMkd).toBeNull();
   checkWarnings(result.trips.flatMap(trip => trip.draft.warnings));

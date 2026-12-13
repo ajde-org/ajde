@@ -1,10 +1,7 @@
 import { loadEnvConfig } from "@next/env";
 
 import fixtures from "../fixtures/search/queries.json";
-import {
-  parseSearchQuery,
-  type SearchLocationCandidate,
-} from "../lib/ai/parse-search-query";
+import { parseSearchQuery, type SearchLocationCandidate } from "../lib/ai/parse-search-query";
 import { createOpenAILocationFallback } from "../lib/ai/openai-location-fallback";
 
 loadEnvConfig(process.cwd());

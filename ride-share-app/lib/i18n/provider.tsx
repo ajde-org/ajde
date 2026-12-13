@@ -12,7 +12,10 @@ const I18nContext = createContext<{ locale: Locale; t: Translator; notice: Retur
 export function I18nProvider({ locale, messages, children }: { locale: Locale; messages: Messages; children: ReactNode }) {
   const [visibleLocale, previewLocale] = useOptimistic(locale, (_current, next: Locale) => next);
   const visibleMessages = visibleLocale === locale ? messages : visibleLocale === "mk" ? mk : en;
-  const value = useMemo(() => ({ locale: visibleLocale, t: createTranslator(visibleMessages), notice: createNoticeTranslator(visibleMessages), previewLocale }), [visibleLocale, visibleMessages, previewLocale]);
+  const value = useMemo(
+    () => ({ locale: visibleLocale, t: createTranslator(visibleMessages), notice: createNoticeTranslator(visibleMessages), previewLocale }),
+    [visibleLocale, visibleMessages, previewLocale],
+  );
   return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>;
 }
 

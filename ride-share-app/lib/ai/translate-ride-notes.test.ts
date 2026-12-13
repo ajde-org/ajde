@@ -1,7 +1,11 @@
 import { afterEach, expect, it, vi } from "vitest";
 const parse = vi.hoisted(() => vi.fn());
 vi.mock("server-only", () => ({}));
-vi.mock("openai", () => ({ default: class { responses = { parse }; } }));
+vi.mock("openai", () => ({
+  default: class {
+    responses = { parse };
+  },
+}));
 import { translateRideNotesText } from "./translate-ride-notes";
 afterEach(() => vi.resetAllMocks());
 it.each(["en", "mk"] as const)("keeps source instructions as data and selects %s", async locale => {

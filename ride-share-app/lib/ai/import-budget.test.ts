@@ -7,7 +7,10 @@ import { checkRideDraft } from "./check-ride-draft";
 import { calculateFairPrice } from "./fair-price-tool";
 
 vi.mock("./accounting", () => ({ recordProviderUsage: vi.fn() }));
-afterEach(() => { vi.unstubAllGlobals(); vi.unstubAllEnvs(); });
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
+});
 
 it.each([100, 5000])("completes both fallbacks and five checker rounds with a %i-character Cyrillic post", async length => {
   vi.stubEnv("OPENAI_API_KEY", "test-only");
@@ -19,7 +22,8 @@ it.each([100, 5000])("completes both fallbacks and five checker rounds with a %i
   draft.draft.departureAt = "2026-12-01T17:00:00Z";
   draft.draft.seatsTotal = 3;
   draft.draft.warnings = [];
-  let locations = 0, rounds = 0;
+  let locations = 0,
+    rounds = 0;
   const sizes: number[] = [];
   const transport = vi.fn(async (_url: unknown, init: RequestInit) => {
     const body = JSON.parse(String(init.body));
@@ -32,9 +36,12 @@ it.each([100, 5000])("completes both fallbacks and five checker rounds with a %i
       rounds++;
       if (rounds < 5) {
         const name = rounds === 2 ? "fair_price" : rounds === 3 ? "find_similar_rides" : "road_distance";
-        const args = name === "fair_price" ? { distanceKm: 52, availableSeats: 3, fuelType: null, consumptionL100Km: null }
-          : name === "find_similar_rides" ? { originCityId: 1, destinationCityId: 7, departureAt: draft.draft.departureAt }
-          : { originCityId: 1, destinationCityId: 7 };
+        const args =
+          name === "fair_price"
+            ? { distanceKm: 52, availableSeats: 3, fuelType: null, consumptionL100Km: null }
+            : name === "find_similar_rides"
+              ? { originCityId: 1, destinationCityId: 7, departureAt: draft.draft.departureAt }
+              : { originCityId: 1, destinationCityId: 7 };
         output = [
           { type: "reasoning", id: `reason-${rounds}`, summary: [], encrypted_content: "x".repeat(1000) },
           { type: "function_call", call_id: `call-${rounds}`, name, arguments: JSON.stringify(args) },
@@ -44,20 +51,25 @@ it.each([100, 5000])("completes both fallbacks and five checker rounds with a %i
         value = { findings: [] };
       }
     }
-    return Response.json({ id: `response-${sizes.length}`, object: "response", status: "completed", output: output ?? [
-      { type: "message", id: "message", role: "assistant", status: "completed", content: [{ type: "output_text", text: JSON.stringify(value), annotations: [] }] },
-    ] });
+    return Response.json({
+      id: `response-${sizes.length}`,
+      object: "response",
+      status: "completed",
+      output: output ?? [{ type: "message", id: "message", role: "assistant", status: "completed", content: [{ type: "output_text", text: JSON.stringify(value), annotations: [] }] }],
+    });
   });
   vi.stubGlobal("fetch", transport);
-  const context: AiOperationContext = { operationId: "test", userId: "test", feature: "parse", calls: 0, closed: false,
-    deadlineAt: Date.now() + 120000, signal: new AbortController().signal };
+  const context: AiOperationContext = { operationId: "test", userId: "test", feature: "parse", calls: 0, closed: false, deadlineAt: Date.now() + 120000, signal: new AbortController().signal };
   await aiOperationStorage.run(context, async () => {
     const parsed = await parseRidePost(text, { ...catalog, locationFallback: createOpenAILocationFallback() });
-    const result = await checkRideDraft(parsed, { cities: catalog.cities, tools: {
-      road_distance: async () => ({ distanceKm: 52 }),
-      fair_price: async args => calculateFairPrice(args, { petrol: 100, diesel: 95 }),
-      find_similar_rides: async () => ({ rides: [] }),
-    } });
+    const result = await checkRideDraft(parsed, {
+      cities: catalog.cities,
+      tools: {
+        road_distance: async () => ({ distanceKm: 52 }),
+        fair_price: async args => calculateFairPrice(args, { petrol: 100, diesel: 95 }),
+        find_similar_rides: async () => ({ rides: [] }),
+      },
+    });
     console.log(JSON.stringify({ length, sizes, totalBytes: context.inputBytes, status: result.status }));
     expect(result.status).toBe("checked");
     expect(result.parsed.draft.distanceKm).toBe(52);

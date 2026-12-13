@@ -5,8 +5,23 @@ import { assistRoom, aiFailure } from "@/lib/chat/ai-service";
 import type { AiErrorCode } from "@/lib/chat/ai-contract";
 
 export const maxDuration = 60;
-const status: Record<AiErrorCode, number> = { disabled: 503, invalid: 400, unavailable: 403, database: 503, empty: 422,
-  too_large: 422, rate_limit: 429, provider_rate_limit: 503, pending: 202, conflict: 409, missing_key: 503, timeout: 504, provider: 502, refusal: 422, invalid_output: 502 };
+const status: Record<AiErrorCode, number> = {
+  disabled: 503,
+  invalid: 400,
+  unavailable: 403,
+  database: 503,
+  empty: 422,
+  too_large: 422,
+  rate_limit: 429,
+  provider_rate_limit: 503,
+  pending: 202,
+  conflict: 409,
+  missing_key: 503,
+  timeout: 504,
+  provider: 502,
+  refusal: 422,
+  invalid_output: 502,
+};
 const headers = { "Cache-Control": "private, no-store" };
 
 async function handlePost(request: Request) {
@@ -25,14 +40,21 @@ async function handlePost(request: Request) {
       const { done, value } = await reader.read();
       if (done) break;
       size += value.byteLength;
-      if (size > 8192) { await reader.cancel(); return Response.json(aiFailure("invalid"), { status: 413, headers }); }
+      if (size > 8192) {
+        await reader.cancel();
+        return Response.json(aiFailure("invalid"), { status: 413, headers });
+      }
       chunks.push(value);
     }
     input = JSON.parse(Buffer.concat(chunks).toString("utf8"));
-  } catch { return Response.json(aiFailure("invalid"), { status: 400, headers }); }
+  } catch {
+    return Response.json(aiFailure("invalid"), { status: 400, headers });
+  }
   const result = await assistRoom(input, request.signal, await getLocale(), request.headers.get("Idempotency-Key"));
-  return Response.json(result, { status: result.ok ? 200 : status[result.code],
-    headers: { ...headers, ...(!result.ok && result.code === "rate_limit" && result.retryAfterSeconds ? { "Retry-After": String(result.retryAfterSeconds) } : {}) } });
+  return Response.json(result, {
+    status: result.ok ? 200 : status[result.code],
+    headers: { ...headers, ...(!result.ok && result.code === "rate_limit" && result.retryAfterSeconds ? { "Retry-After": String(result.retryAfterSeconds) } : {}) },
+  });
 }
 
 export const POST = withAiAllowance(handlePost);

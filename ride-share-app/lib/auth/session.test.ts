@@ -2,12 +2,17 @@ import { beforeEach, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 const read = vi.hoisted(() => vi.fn());
 const contacts = vi.hoisted(() => vi.fn());
-vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({
-  rpc: contacts,
-  from: () => ({ select: () => ({ eq: () => ({ maybeSingle: read }) }) }),
-}) }));
+vi.mock("@/lib/supabase/server", () => ({
+  createClient: async () => ({
+    rpc: contacts,
+    from: () => ({ select: () => ({ eq: () => ({ maybeSingle: read }) }) }),
+  }),
+}));
 import { getProfileCompletion, safeNextPath } from "./session";
-beforeEach(() => { vi.resetAllMocks(); contacts.mockResolvedValue({ data: [{ id: "user", phone: "+38970123456" }], error: null }); });
+beforeEach(() => {
+  vi.resetAllMocks();
+  contacts.mockResolvedValue({ data: [{ id: "user", phone: "+38970123456" }], error: null });
+});
 it("does not classify a failed profile query as incomplete onboarding", async () => {
   read.mockResolvedValue({ data: null, error: { code: "42501" } });
   await expect(getProfileCompletion("user")).rejects.toThrow("Unable to load profile completion");
@@ -29,9 +34,22 @@ it("keeps same-site next paths", () => {
   expect(safeNextPath("/dashboard/trips")).toBe("/dashboard/trips");
 });
 it.each([
-  null, "", "rides", "https://evil.com", "//evil.com", "/\\evil.com", "/\\/evil.com", "\\\\evil.com",
-  "/\t/evil.com", "/\n/evil.com", "/\r//evil.com", "/%09/evil.com\t",
-  "/.//evil.com", "/a/..//evil.com", "/%2e%2e//evil.com", "/./%2e/..//evil.com",
-])("falls back for off-site next value %j", (value) => {
+  null,
+  "",
+  "rides",
+  "https://evil.com",
+  "//evil.com",
+  "/\\evil.com",
+  "/\\/evil.com",
+  "\\\\evil.com",
+  "/\t/evil.com",
+  "/\n/evil.com",
+  "/\r//evil.com",
+  "/%09/evil.com\t",
+  "/.//evil.com",
+  "/a/..//evil.com",
+  "/%2e%2e//evil.com",
+  "/./%2e/..//evil.com",
+])("falls back for off-site next value %j", value => {
   expect(safeNextPath(value, "/fallback")).toBe("/fallback");
 });

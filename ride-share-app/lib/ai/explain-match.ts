@@ -41,20 +41,11 @@ export type ExplainSearchPrompt = {
 };
 
 type ModelExplanation = { rideId: string; explanation: string };
-export type ExplanationModelRunner = (input: {
-  locale: Locale;
-  rides: readonly ExplainRidePrompt[];
-  search: ExplainSearchPrompt;
-}) => Promise<readonly ModelExplanation[]>;
+export type ExplanationModelRunner = (input: { locale: Locale; rides: readonly ExplainRidePrompt[]; search: ExplainSearchPrompt }) => Promise<readonly ModelExplanation[]>;
 
 const TIME_ZONE = "Europe/Skopje";
 
-export async function explainMatch(
-  rides: readonly ExplainRideFact[],
-  context: SearchQueryResult,
-  modelRunner: ExplanationModelRunner = runOpenAIExplanationModel,
-  locale: Locale = "en",
-) {
+export async function explainMatch(rides: readonly ExplainRideFact[], context: SearchQueryResult, modelRunner: ExplanationModelRunner = runOpenAIExplanationModel, locale: Locale = "en") {
   if (rides.length === 0) return [];
 
   let proposed: readonly ModelExplanation[] = [];
@@ -71,14 +62,14 @@ export async function explainMatch(
     // when the provider is missing, slow, or unavailable.
   }
 
-  const validRideIds = new Set(rides.map((ride) => ride.rideId));
+  const validRideIds = new Set(rides.map(ride => ride.rideId));
   const counts = new Map<string, number>();
   for (const item of proposed) counts.set(item.rideId, (counts.get(item.rideId) ?? 0) + 1);
   const accepted = new Map<string, string>();
 
   for (const item of proposed) {
     if (!validRideIds.has(item.rideId) || counts.get(item.rideId) !== 1) continue;
-    const ride = rides.find((candidate) => candidate.rideId === item.rideId);
+    const ride = rides.find(candidate => candidate.rideId === item.rideId);
     if (ride && explanationUsesSupportedFacts(item.explanation, ride, context, locale)) {
       accepted.set(item.rideId, item.explanation.trim());
     }
@@ -90,9 +81,17 @@ export async function explainMatch(
 export async function formatRideExplanations(rides: readonly ExplainRideFact[], locale: Locale, accepted: ReadonlyMap<string, string> = new Map()) {
   const messages = locale === "mk" ? (await import("@/lib/i18n/messages/mk")).mk : (await import("@/lib/i18n/messages/en")).en;
   const t = createTranslator(messages);
-  return rides.map((ride) => ({
+  return rides.map(ride => ({
     rideId: ride.rideId,
-    explanation: accepted.get(ride.rideId) ?? t(`explain.${isFreeRide(ride.pricePerSeatMkd) ? "free" : "paid"}.${plural(locale, ride.seatsAvailable)}`, { origin: ride.originName, destination: ride.destinationName, date: formatDateTime(locale, ride.departureAt), count: formatNumber(locale, ride.seatsAvailable), price: formatMoney(locale, ride.pricePerSeatMkd ?? 0) }),
+    explanation:
+      accepted.get(ride.rideId) ??
+      t(`explain.${isFreeRide(ride.pricePerSeatMkd) ? "free" : "paid"}.${plural(locale, ride.seatsAvailable)}`, {
+        origin: ride.originName,
+        destination: ride.destinationName,
+        date: formatDateTime(locale, ride.departureAt),
+        count: formatNumber(locale, ride.seatsAvailable),
+        price: formatMoney(locale, ride.pricePerSeatMkd ?? 0),
+      }),
   }));
 }
 
@@ -109,8 +108,8 @@ function ridePrompt(ride: ExplainRideFact): ExplainRidePrompt {
 
 function searchPrompt(rides: readonly ExplainRideFact[], context: SearchQueryResult): ExplainSearchPrompt {
   return {
-    from: rides.find((ride) => ride.originCityId === context.originId)?.originName ?? null,
-    to: rides.find((ride) => ride.destinationCityId === context.destinationId)?.destinationName ?? null,
+    from: rides.find(ride => ride.originCityId === context.originId)?.originName ?? null,
+    to: rides.find(ride => ride.destinationCityId === context.destinationId)?.destinationName ?? null,
     dates: describeDates(context),
     dailyTime: describeDailyTime(context),
   };
@@ -119,9 +118,7 @@ function searchPrompt(rides: readonly ExplainRideFact[], context: SearchQueryRes
 function describeDates(context: SearchQueryResult) {
   if (context.dateFrom) {
     const from = formatDate(`${context.dateFrom}T12:00:00Z`);
-    return context.dateTo && context.dateTo !== context.dateFrom
-      ? `${from} to ${formatDate(`${context.dateTo}T12:00:00Z`)}`
-      : from;
+    return context.dateTo && context.dateTo !== context.dateFrom ? `${from} to ${formatDate(`${context.dateTo}T12:00:00Z`)}` : from;
   }
   // Interpretations saved before independent date/time filters only carry instant bounds.
   if (context.departureAfter && context.departureBefore) {
@@ -167,9 +164,7 @@ function explanationUsesSupportedFacts(text: string, ride: ExplainRideFact, cont
   }
 
   const lower = normalized.toLocaleLowerCase("en-US");
-  return [ride.originName, ride.destinationName]
-    .map((value) => value.toLocaleLowerCase("en-US"))
-    .some((value) => lower.includes(value));
+  return [ride.originName, ride.destinationName].map(value => value.toLocaleLowerCase("en-US")).some(value => lower.includes(value));
 }
 
 const dateFormatter = new Intl.DateTimeFormat("en-GB", { timeZone: TIME_ZONE, weekday: "short", day: "numeric", month: "short" });

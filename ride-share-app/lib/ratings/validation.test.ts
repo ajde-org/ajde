@@ -9,7 +9,7 @@ describe("rating input", () => {
       expect(ratingInputSchema.parse({ ...input, note }).note).toBeNull();
     }
   });
-  it.each([0, 6, -1, 2.5, NaN, "5", null, true])("rejects invalid score %s", (score) => {
+  it.each([0, 6, -1, 2.5, NaN, "5", null, true])("rejects invalid score %s", score => {
     expect(ratingInputSchema.safeParse({ ...input, score }).success).toBe(false);
   });
   it("accepts integer scores and the trimmed 1000-character boundary", () => {

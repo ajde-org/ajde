@@ -9,36 +9,60 @@ type Row = { id: string; created_at: string; sender_id: string; body: string; ri
 let rows: Row[], cap: number, pageReads: number, fail: string, projections: string[], injectNew: boolean;
 const rideId = uuid(1);
 const base = { created_at: "2026-09-21T12:00:00.000001Z", sender_id: "driver", body: "Pickup at 17:30", ride_id: rideId, recipient_id: null };
-const access = { ok: true, ride: { id: rideId, driver_id: "driver" }, supabase: {
-  from(table: string) {
-    let filtered: (Row | { id: string; full_name: string; phone: string })[] = table === "messages" ? [...rows] : [{ id: "driver", full_name: "Ana", phone: "PRIVATE" }];
-    let limit = Infinity;
-    const chain = {
-      select(columns: string) { projections.push(columns); return chain; },
-      eq(key: string, value: unknown) { filtered = filtered.filter(row => row[key as keyof typeof row] === value); return chain; },
-      is(key: string, value: unknown) { return chain.eq(key, value); },
-      in() { return chain; },
-      or(filter: string) {
-        const m = filter.match(/^created_at.lt.(.+),and\(created_at.eq.(.+),id.lt.(.+)\)$/)!;
-        filtered = (filtered as Row[]).filter(row => compareMessages(row, { created_at: m[1], id: m[3] }) < 0);
-        return chain;
-      },
-      order() { return chain; }, limit(n: number) { limit = Math.min(n, cap); return chain; },
-      then(resolve: (value: unknown) => unknown) {
-        if (table === "messages") {
-          pageReads++;
-          filtered = (filtered as Row[]).sort((a, b) => -compareMessages(a, b));
-          if (injectNew && pageReads === 1) rows.push({ ...base, id: uuid(9999), created_at: "2026-09-21T13:00:00Z" });
-        }
-        return Promise.resolve({ data: filtered.slice(0, limit), error: fail === table ? {} : null }).then(resolve);
-      },
-    };
-    return chain;
+const access = {
+  ok: true,
+  ride: { id: rideId, driver_id: "driver" },
+  supabase: {
+    from(table: string) {
+      let filtered: (Row | { id: string; full_name: string; phone: string })[] = table === "messages" ? [...rows] : [{ id: "driver", full_name: "Ana", phone: "PRIVATE" }];
+      let limit = Infinity;
+      const chain = {
+        select(columns: string) {
+          projections.push(columns);
+          return chain;
+        },
+        eq(key: string, value: unknown) {
+          filtered = filtered.filter(row => row[key as keyof typeof row] === value);
+          return chain;
+        },
+        is(key: string, value: unknown) {
+          return chain.eq(key, value);
+        },
+        in() {
+          return chain;
+        },
+        or(filter: string) {
+          const m = filter.match(/^created_at.lt.(.+),and\(created_at.eq.(.+),id.lt.(.+)\)$/)!;
+          filtered = (filtered as Row[]).filter(row => compareMessages(row, { created_at: m[1], id: m[3] }) < 0);
+          return chain;
+        },
+        order() {
+          return chain;
+        },
+        limit(n: number) {
+          limit = Math.min(n, cap);
+          return chain;
+        },
+        then(resolve: (value: unknown) => unknown) {
+          if (table === "messages") {
+            pageReads++;
+            filtered = (filtered as Row[]).sort((a, b) => -compareMessages(a, b));
+            if (injectNew && pageReads === 1) rows.push({ ...base, id: uuid(9999), created_at: "2026-09-21T13:00:00Z" });
+          }
+          return Promise.resolve({ data: filtered.slice(0, limit), error: fail === table ? {} : null }).then(resolve);
+        },
+      };
+      return chain;
+    },
   },
-} } as unknown as Extract<Awaited<ReturnType<typeof roomAccess>>, { ok: true }>;
+} as unknown as Extract<Awaited<ReturnType<typeof roomAccess>>, { ok: true }>;
 beforeEach(() => {
   rows = Array.from({ length: 151 }, (_, i) => ({ ...base, id: uuid(i + 10) }));
-  cap = Infinity; pageReads = 0; fail = ""; projections = []; injectNew = false;
+  cap = Infinity;
+  pageReads = 0;
+  fail = "";
+  projections = [];
+  injectNew = false;
 });
 describe("authorized full transcript", () => {
   it("includes earliest messages, orders equal timestamps, excludes DMs/other rooms and private profiles", async () => {
@@ -52,7 +76,8 @@ describe("authorized full transcript", () => {
     expect(projections.some(p => /phone|social|photo/.test(p))).toBe(false);
   });
   it("traverses a server row cap smaller than the requested page and pins the cutoff", async () => {
-    cap = 12; injectNew = true;
+    cap = 12;
+    injectNew = true;
     const result = await loadTranscript(access);
     expect(result.messages).toHaveLength(151);
     expect(result.cutoff?.id).toBe(uuid(160));

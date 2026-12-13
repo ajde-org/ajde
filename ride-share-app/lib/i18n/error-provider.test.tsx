@@ -9,7 +9,10 @@ import { mk } from "./messages/mk";
 import { errorsEn } from "./messages/errors-en";
 import { errorsMk } from "./messages/errors-mk";
 
-afterEach(() => { cleanup(); document.documentElement.lang = "en"; });
+afterEach(() => {
+  cleanup();
+  document.documentElement.lang = "en";
+});
 it.each(["en", "mk"] as const)("keeps every error boundary usable without a provider in %s", locale => {
   document.documentElement.lang = locale;
   const reset = vi.fn();
@@ -24,6 +27,10 @@ it.each(["en", "mk"] as const)("keeps every error boundary usable without a prov
 });
 it("prefers the request provider over a stale document language", () => {
   document.documentElement.lang = "en";
-  render(<I18nProvider locale="mk" messages={mk}><PageError error={new Error()} reset={() => {}} /></I18nProvider>);
+  render(
+    <I18nProvider locale="mk" messages={mk}>
+      <PageError error={new Error()} reset={() => {}} />
+    </I18nProvider>,
+  );
   expect(screen.getByRole("heading", { name: mk["common.loadFailed"] })).toBeTruthy();
 });

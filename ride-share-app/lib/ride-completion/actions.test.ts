@@ -16,14 +16,29 @@ vi.mock("@/lib/supabase/server", () => ({
       let changes: Record<string, unknown> | undefined;
       const query = {
         select: () => query,
-        eq: (key: string, value: unknown) => { filters.push((record) => record[key] === value); return query; },
-        in: (key: string, values: unknown[]) => { filters.push((record) => values.includes(record[key])); return query; },
-        lt: (key: string, value: string) => { filters.push((record) => String(record[key]) < value); return query; },
-        gt: (key: string, value: string) => { filters.push((record) => String(record[key]) > value); return query; },
-        update: (value: Record<string, unknown>) => { changes = value; return query; },
+        eq: (key: string, value: unknown) => {
+          filters.push(record => record[key] === value);
+          return query;
+        },
+        in: (key: string, values: unknown[]) => {
+          filters.push(record => values.includes(record[key]));
+          return query;
+        },
+        lt: (key: string, value: string) => {
+          filters.push(record => String(record[key]) < value);
+          return query;
+        },
+        gt: (key: string, value: string) => {
+          filters.push(record => String(record[key]) > value);
+          return query;
+        },
+        update: (value: Record<string, unknown>) => {
+          changes = value;
+          return query;
+        },
         maybeSingle: async () => {
           if (changes && fixture.failWrite) return { data: null, error: { message: "Unavailable" } };
-          if (!filters.every((matches) => matches(row))) return { data: null, error: null };
+          if (!filters.every(matches => matches(row))) return { data: null, error: null };
           if (changes) Object.assign(row, changes);
           return { data: { ...row }, error: null };
         },
@@ -33,7 +48,11 @@ vi.mock("@/lib/supabase/server", () => ({
   }),
 }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
-vi.mock("next/navigation", () => ({ redirect: (url: string) => { throw new Error(decodeURIComponent(url)); } }));
+vi.mock("next/navigation", () => ({
+  redirect: (url: string) => {
+    throw new Error(decodeURIComponent(url));
+  },
+}));
 
 import { cancelRide, completeRide } from "./actions";
 import { decideBooking } from "../../app/dashboard/actions";
@@ -58,15 +77,15 @@ describe("completeRide", () => {
     expect(await completeRide(fixture.ride.id)).toEqual({ success: true, message: "completion.done" });
     expect(await completeRide(fixture.ride.id)).toEqual({ success: true, message: "completion.already" });
   });
-  it.each([null, "other-driver"])("rejects completion by %s", async (userId) => {
+  it.each([null, "other-driver"])("rejects completion by %s", async userId => {
     fixture.userId = userId;
     expect(await completeRide(fixture.ride.id)).toMatchObject({ success: false });
   });
-  it.each(["draft", "cancelled"])("rejects a %s ride", async (status) => {
+  it.each(["draft", "cancelled"])("rejects a %s ride", async status => {
     fixture.ride.status = status;
     expect(await completeRide(fixture.ride.id)).toMatchObject({ success: false });
   });
-  it.each(["2026-09-21T12:00:00Z", "2026-09-22T12:00:00Z"])("rejects departure at or after now (%s)", async (departure) => {
+  it.each(["2026-09-21T12:00:00Z", "2026-09-22T12:00:00Z"])("rejects departure at or after now (%s)", async departure => {
     fixture.ride.departure_at = departure;
     expect(await completeRide(fixture.ride.id)).toMatchObject({ success: false });
   });
@@ -135,7 +154,7 @@ describe("cancelRide", () => {
 });
 
 describe("booking decisions", () => {
-  it.each(["draft", "cancelled", "completed"])("rejects decisions on a %s ride", async (status) => {
+  it.each(["draft", "cancelled", "completed"])("rejects decisions on a %s ride", async status => {
     fixture.ride.status = status;
     fixture.ride.departure_at = "2026-09-22T12:00:00Z";
     await expect(decideBooking(fixture.booking.id, "declined")).rejects.toThrow("tripAction.closed");
@@ -144,7 +163,7 @@ describe("booking decisions", () => {
     fixture.ride.departure_at = "2026-09-21T12:00:00Z";
     await expect(decideBooking(fixture.booking.id, "declined")).rejects.toThrow("tripAction.closed");
   });
-  it.each(["accepted", "declined"] as const)("still permits an eligible %s decision", async (decision) => {
+  it.each(["accepted", "declined"] as const)("still permits an eligible %s decision", async decision => {
     fixture.ride.departure_at = "2026-09-22T12:00:00Z";
     fixture.booking.seats = 1;
     await expect(decideBooking(fixture.booking.id, decision)).rejects.toThrow(`success=tripAction.${decision}`);

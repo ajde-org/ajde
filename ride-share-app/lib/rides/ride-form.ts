@@ -56,11 +56,7 @@ export function readRideDraftFromFormData(formData: FormData, carIdOverride?: st
   };
 }
 
-export function validateRideSubmission(
-  formData: FormData,
-  now = new Date(),
-  carIdOverride?: string,
-) {
+export function validateRideSubmission(formData: FormData, now = new Date(), carIdOverride?: string) {
   const metadata = z
     .object({
       intent: rideSubmissionIntentSchema,
@@ -73,9 +69,7 @@ export function validateRideSubmission(
       durationMinutes: nullableNumber(formData.get("durationMinutes")),
     });
 
-  const draft = createPublishableRideDraftSchema({ now }).safeParse(
-    readRideDraftFromFormData(formData, carIdOverride),
-  );
+  const draft = createPublishableRideDraftSchema({ now }).safeParse(readRideDraftFromFormData(formData, carIdOverride));
 
   return { draft, metadata };
 }
@@ -97,16 +91,28 @@ export function issueMessageKeys(issues: z.core.$ZodIssue[]) {
   const errors: Record<string, string[]> = {};
   for (const issue of issues) {
     const path = issue.path.join(".") || "form";
-    const key = path.startsWith("origin") || path.startsWith("destination") ? "validation.city"
-      : path === "departureAt" ? "validation.departure"
-      : path.endsWith("seatsTotal") ? "validation.seats"
-      : path === "pricePerSeatMkd" ? "validation.price"
-      : path === "distanceKm" ? "validation.distance"
-      : path === "durationMinutes" ? "validation.duration"
-      : path.endsWith("consumptionL100Km") ? "validation.consumption"
-      : path.endsWith("plateLast3") ? "validation.plate"
-      : path === "notes" ? "validation.notes"
-      : /car|make|model|fuel|color|mode/i.test(path) ? "validation.car" : "validation.generic";
+    const key =
+      path.startsWith("origin") || path.startsWith("destination")
+        ? "validation.city"
+        : path === "departureAt"
+          ? "validation.departure"
+          : path.endsWith("seatsTotal")
+            ? "validation.seats"
+            : path === "pricePerSeatMkd"
+              ? "validation.price"
+              : path === "distanceKm"
+                ? "validation.distance"
+                : path === "durationMinutes"
+                  ? "validation.duration"
+                  : path.endsWith("consumptionL100Km")
+                    ? "validation.consumption"
+                    : path.endsWith("plateLast3")
+                      ? "validation.plate"
+                      : path === "notes"
+                        ? "validation.notes"
+                        : /car|make|model|fuel|color|mode/i.test(path)
+                          ? "validation.car"
+                          : "validation.generic";
     (errors[path] ??= []).push(key);
   }
   return errors;

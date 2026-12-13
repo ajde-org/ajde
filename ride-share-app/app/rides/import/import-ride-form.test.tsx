@@ -4,13 +4,29 @@ import { cleanup, fireEvent, render, screen } from "@/lib/i18n/testing";
 import { emptyOfferDraft } from "@/lib/rides/offer-interpretation";
 import { ImportRideForm } from "./import-ride-form";
 
-afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
-const cities = [{ id: 1, name_en: "Skopje" }, { id: 2, name_en: "Veles" }];
-const payload = (check: unknown) => ({ importId: "10000000-0000-4000-8000-000000000001", parsed: {
-  classification: "offer", sourceLanguage: "mk", draft: { ...emptyOfferDraft(), source: "imported", distanceKm: 52,
-    origin: { cityId: 1, pickupPointId: null, rawText: "Skopje" }, destination: { cityId: 2, pickupPointId: null, rawText: "Veles" },
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+const cities = [
+  { id: 1, name_en: "Skopje" },
+  { id: 2, name_en: "Veles" },
+];
+const payload = (check: unknown) => ({
+  importId: "10000000-0000-4000-8000-000000000001",
+  parsed: {
+    classification: "offer",
+    sourceLanguage: "mk",
+    draft: {
+      ...emptyOfferDraft(),
+      source: "imported",
+      distanceKm: 52,
+      origin: { cityId: 1, pickupPointId: null, rawText: "Skopje" },
+      destination: { cityId: 2, pickupPointId: null, rawText: "Veles" },
+    },
   },
-}, check });
+  check,
+});
 const road = { callId: "road-1", tool: "road_distance", args: { originCityId: 1, destinationCityId: 2 }, result: { distanceKm: 52 } };
 async function submit(check: unknown, enabled: boolean) {
   const transport = vi.fn<typeof fetch>(async () => Response.json(payload(check)));
@@ -34,9 +50,18 @@ it("shows road evidence, its editable scope, and explicit form continuation", as
 
 it.each([0, null])("keeps incoming free-price presentation and manual entry alongside import evidence for price %j", async price => {
   const response = payload({ status: "checked", trace: [road] });
-  vi.stubGlobal("fetch", vi.fn(async () => Response.json({ ...response, parsed: {
-    ...response.parsed, draft: { ...response.parsed.draft, pricePerSeatMkd: price },
-  } })));
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async () =>
+      Response.json({
+        ...response,
+        parsed: {
+          ...response.parsed,
+          draft: { ...response.parsed.draft, pricePerSeatMkd: price },
+        },
+      }),
+    ),
+  );
   render(<ImportRideForm cities={cities} pipelineEnabled />);
   expect(screen.getByRole("link", { name: "Create a ride manually" }).getAttribute("href")).toBe("/rides/new");
   expect(screen.getByRole("button", { name: "Facebook screenshot" })).toBeTruthy();
@@ -77,13 +102,31 @@ it("clears the previous review when text or import mode changes", async () => {
 });
 
 it("retains all three tool summaries through the import response boundary", async () => {
-  await submit({ status: "checked", trace: [road, {
-    callId: "fair-1", tool: "fair_price", args: { distanceKm: 60, availableSeats: 3, fuelType: null, consumptionL100Km: null },
-    result: { pricePerSeatMkd: 140, totalTripCostMkd: 420, assumptions: { distanceKm: 60, availableSeats: 3, fuelType: "petrol", consumptionL100Km: 7, fuelPriceMkdL: 100, defaultFuelType: true, defaultConsumption: true, tollsMkd: 0 } },
-  }, {
-    callId: "similar-1", tool: "find_similar_rides", args: { originCityId: 1, destinationCityId: 2, departureAt: "2026-09-23T15:00:00Z" },
-    result: { rides: [{ id: "20000000-0000-4000-8000-000000000001", departureAt: "2026-09-23T15:30:00Z", pricePerSeatMkd: 150, seatsAvailable: 2 }] },
-  }] }, true);
+  await submit(
+    {
+      status: "checked",
+      trace: [
+        road,
+        {
+          callId: "fair-1",
+          tool: "fair_price",
+          args: { distanceKm: 60, availableSeats: 3, fuelType: null, consumptionL100Km: null },
+          result: {
+            pricePerSeatMkd: 140,
+            totalTripCostMkd: 420,
+            assumptions: { distanceKm: 60, availableSeats: 3, fuelType: "petrol", consumptionL100Km: 7, fuelPriceMkdL: 100, defaultFuelType: true, defaultConsumption: true, tollsMkd: 0 },
+          },
+        },
+        {
+          callId: "similar-1",
+          tool: "find_similar_rides",
+          args: { originCityId: 1, destinationCityId: 2, departureAt: "2026-09-23T15:00:00Z" },
+          result: { rides: [{ id: "20000000-0000-4000-8000-000000000001", departureAt: "2026-09-23T15:30:00Z", pricePerSeatMkd: 150, seatsAvailable: 2 }] },
+        },
+      ],
+    },
+    true,
+  );
   expect(screen.getByText(/Fair share: MKD\s*140 per seat/)).toBeTruthy();
   expect(screen.getByText(/default approximation/)).toBeTruthy();
   expect(screen.getByText(/Possible duplicates:/)).toBeTruthy();

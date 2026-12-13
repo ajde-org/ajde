@@ -33,13 +33,14 @@ beforeAll(() => {
 });
 
 describe("post import: pasted Facebook/Viber posts become ride drafts", () => {
-  const parse = (text: string) => parseRidePost(text, {
-    cities: parserCities,
-    pickupPoints: parserPickupPoints,
-    locationFallback: createOpenAILocationFallback(),
-    now,
-    timezone: "Europe/Skopje",
-  });
+  const parse = (text: string) =>
+    parseRidePost(text, {
+      cities: parserCities,
+      pickupPoints: parserPickupPoints,
+      locationFallback: createOpenAILocationFallback(),
+      now,
+      timezone: "Europe/Skopje",
+    });
 
   it("vozam Skopje Bitola, utre 17h imam mesto za trojca", async () => {
     const result = await parse("vozam Skopje Bitola, utre 17h imam mesto za trojca");
@@ -85,13 +86,17 @@ describe("post import: pasted Facebook/Viber posts become ride drafts", () => {
 });
 
 describe("offer a ride: a driver's description fills the offer form", () => {
-  const parse = (text: string) => parseOfferDescription({ text, mode: "create" }, {
-    cities,
-    pickupPoints,
-    cars: [],
-    carModels: [],
-    now,
-  });
+  const parse = (text: string) =>
+    parseOfferDescription(
+      { text, mode: "create" },
+      {
+        cities,
+        pickupPoints,
+        cars: [],
+        carModels: [],
+        now,
+      },
+    );
 
   it("vozam Skopje Bitola, utre 17h imam mesto za trojca", async () => {
     const result = await parse("vozam Skopje Bitola, utre 17h imam mesto za trojca");
@@ -107,7 +112,7 @@ describe("offer a ride: a driver's description fills the offer form", () => {
       pricePerSeatMkd: null,
       distanceKm: null,
     });
-    expect(result.trips[0].draft.warnings.filter((warning) => warning.field === "departureAt")).toEqual([]);
+    expect(result.trips[0].draft.warnings.filter(warning => warning.field === "departureAt")).toEqual([]);
   });
 
   it("splits an outbound and return trip and copies the shared seats and price", async () => {
@@ -133,12 +138,13 @@ describe("offer a ride: a driver's description fills the offer form", () => {
 });
 
 describe("ride search: a passenger's query becomes feed filters", () => {
-  const parse = (query: string) => parseSearchQuery(query, {
-    candidates: searchCandidates,
-    now,
-    timeZone: "Europe/Skopje",
-    locationFallback: createOpenAILocationFallback(),
-  });
+  const parse = (query: string) =>
+    parseSearchQuery(query, {
+      candidates: searchCandidates,
+      now,
+      timeZone: "Europe/Skopje",
+      locationFallback: createOpenAILocationFallback(),
+    });
 
   // Dates bound the calendar range (whole Skopje days); clock times are a separate window
   // that repeats on each day. Tuesday 2026-09-22 runs 2026-09-21T22:00Z to 2026-09-22T22:00Z.
@@ -204,14 +210,26 @@ describe("match explanations on ride cards", () => {
     // 15:00 UTC is 17:00 in Skopje: exactly the start of a 17:00–09:00 window.
     const ride = {
       rideId: "11111111-1111-4111-8111-111111111111",
-      originCityId: CITY.gostivar, originName: "Gostivar",
-      destinationCityId: CITY.skopje, destinationName: "Skopje",
-      departureAt: "2026-09-27T15:00:00+00:00", seatsAvailable: 3, pricePerSeatMkd: 250,
+      originCityId: CITY.gostivar,
+      originName: "Gostivar",
+      destinationCityId: CITY.skopje,
+      destinationName: "Skopje",
+      departureAt: "2026-09-27T15:00:00+00:00",
+      seatsAvailable: 3,
+      pricePerSeatMkd: 250,
     };
     const [result] = await explainMatch([ride], {
-      originId: CITY.gostivar, destinationId: CITY.skopje, departureAfter: null, departureBefore: null,
-      dateFrom: null, dateTo: null, timeAfter: "17:00", timeBefore: "09:00",
-      requestedSeats: null, confidence: 0.9, warnings: [],
+      originId: CITY.gostivar,
+      destinationId: CITY.skopje,
+      departureAfter: null,
+      departureBefore: null,
+      dateFrom: null,
+      dateTo: null,
+      timeAfter: "17:00",
+      timeBefore: "09:00",
+      requestedSeats: null,
+      confidence: 0.9,
+      warnings: [],
     });
     show("explanation", result);
 

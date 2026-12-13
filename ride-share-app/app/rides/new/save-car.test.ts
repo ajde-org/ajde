@@ -11,8 +11,14 @@ vi.mock("@/lib/supabase/server", () => ({
       let inserted: Record<string, unknown> | undefined;
       const query = {
         select: () => query,
-        eq: (key: string, value: unknown) => { filters.push([key, value]); return query; },
-        insert: (value: Record<string, unknown>) => { inserted = value; return query; },
+        eq: (key: string, value: unknown) => {
+          filters.push([key, value]);
+          return query;
+        },
+        insert: (value: Record<string, unknown>) => {
+          inserted = value;
+          return query;
+        },
         single: async () => {
           if (table !== "cars" || !inserted) throw new Error("Unexpected insert");
           fixture.inserts++;
@@ -20,7 +26,7 @@ vi.mock("@/lib/supabase/server", () => ({
           fixture.rows.push(row);
           return { data: row, error: null };
         },
-        maybeSingle: async () => ({ data: fixture.rows.find((row) => filters.every(([key, value]) => row[key] === value)) ?? null, error: null }),
+        maybeSingle: async () => ({ data: fixture.rows.find(row => filters.every(([key, value]) => row[key] === value)) ?? null, error: null }),
       };
       return query;
     },
@@ -30,10 +36,16 @@ import { saveCar } from "./actions";
 
 function newCar() {
   const form = new FormData();
-  Object.entries({ carMode: "manual", carMake: "Volkswagen", carModel: "Golf", fuelType: "petrol", consumptionL100Km: "6", carSeatsTotal: "4", plateLast3: "abc", owner_id: "someone-else" }).forEach(([key, value]) => form.set(key, value));
+  Object.entries({ carMode: "manual", carMake: "Volkswagen", carModel: "Golf", fuelType: "petrol", consumptionL100Km: "6", carSeatsTotal: "4", plateLast3: "abc", owner_id: "someone-else" }).forEach(
+    ([key, value]) => form.set(key, value),
+  );
   return form;
 }
-beforeEach(() => { fixture.userId = "driver"; fixture.rows = []; fixture.inserts = 0; });
+beforeEach(() => {
+  fixture.userId = "driver";
+  fixture.rows = [];
+  fixture.inserts = 0;
+});
 
 describe("saveCar", () => {
   it("persists independently of a ride, assigns the signed-in owner, and reuses the saved record", async () => {
