@@ -5,7 +5,10 @@ import { ChipRow, quickDatePicks } from "./date-picker";
 import { createTranslator } from "@/lib/i18n/translate";
 import { mk } from "@/lib/i18n/messages/mk";
 
-afterEach(() => { cleanup(); vi.restoreAllMocks(); });
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
 it.each([30, 31])("keeps quick picks distinct when weekend shares a date on October %s", day => {
   const errors = vi.spyOn(console, "error").mockImplementation(() => {});
   const choose = vi.fn();

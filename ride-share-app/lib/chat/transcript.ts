@@ -17,11 +17,9 @@ export async function loadTranscript(access: Access): Promise<Transcript> {
   let cutoff: Cursor | null = null;
   let bodyCharacters = 0;
   for (;;) {
-    let query = supabase.from("messages").select("id, created_at, sender_id, body")
-      .eq("ride_id", ride.id).is("recipient_id", null);
+    let query = supabase.from("messages").select("id, created_at, sender_id, body").eq("ride_id", ride.id).is("recipient_id", null);
     if (cursor) query = query.or(`created_at.lt.${cursor.created_at},and(created_at.eq.${cursor.created_at},id.lt.${cursor.id})`);
-    const { data, error } = await query.order("created_at", { ascending: false })
-      .order("id", { ascending: false }).limit(PAGE_SIZE);
+    const { data, error } = await query.order("created_at", { ascending: false }).order("id", { ascending: false }).limit(PAGE_SIZE);
     if (error || !data) throw new Error("Transcript unavailable");
     // Only an empty page proves completion if PostgREST imposes a lower row cap.
     if (!data.length) break;
@@ -37,12 +35,16 @@ export async function loadTranscript(access: Access): Promise<Transcript> {
   const names = new Map<string, string>();
   const authors = [...new Set(rows.map(row => row.sender_id))];
   for (let offset = 0; offset < authors.length; offset += 100) {
-    const { data, error } = await supabase.from("profiles").select("id, full_name").in("id", authors.slice(offset, offset + 100));
+    const { data, error } = await supabase
+      .from("profiles")
+      .select("id, full_name")
+      .in("id", authors.slice(offset, offset + 100));
     if (error || !data) throw new Error("Authors unavailable");
     for (const author of data) names.set(author.id, author.full_name);
   }
-  const messages = rows.reverse().map(row => ({ id: row.id, created_at: row.created_at, body: row.body,
-    author: `${names.get(row.sender_id) ?? "Former participant"}${row.sender_id === ride.driver_id ? " (driver)" : ""}` }));
+  const messages = rows
+    .reverse()
+    .map(row => ({ id: row.id, created_at: row.created_at, body: row.body, author: `${names.get(row.sender_id) ?? "Former participant"}${row.sender_id === ride.driver_id ? " (driver)" : ""}` }));
   if (JSON.stringify(messages).length > MAX_TRANSCRIPT_CHARACTERS) throw new TranscriptTooLarge();
   return { messages, cutoff };
 }

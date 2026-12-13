@@ -4,7 +4,9 @@ vi.mock("server-only", () => ({}));
 
 import { allowedStudentDomains, isAllowedStudentEmail } from "./email-domain";
 
-afterEach(() => { vi.unstubAllEnvs(); });
+afterEach(() => {
+  vi.unstubAllEnvs();
+});
 
 describe("student email domains", () => {
   it("defaults to the FINKI student domains", () => {

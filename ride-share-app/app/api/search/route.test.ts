@@ -3,7 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { POST } from "./route";
 
 vi.mock("@/lib/supabase/server", () => ({ createClient: vi.fn() }));
-vi.mock("@/lib/ai/operation", async original => ({ ...await original<typeof import("@/lib/ai/operation")>(), runAiOperation: async (_options: unknown, work: () => Promise<unknown>) => work() }));
+vi.mock("@/lib/ai/operation", async original => ({ ...(await original<typeof import("@/lib/ai/operation")>()), runAiOperation: async (_options: unknown, work: () => Promise<unknown>) => work() }));
 
 afterEach(() => {
   vi.unstubAllEnvs();
@@ -39,21 +39,31 @@ it("searches for rides using the project key when the shell configures another p
   vi.mocked(createClient).mockResolvedValue({
     auth: { getUser: async () => ({ data: { user: { id: "student", email: "student@students.example" } } }) },
     from: (table: string) => ({
-      select: () => table === "profiles" ? {
-        eq: () => ({
-          maybeSingle: async () => ({ data: { full_name: "Student", photo_url: "/photo", university: "University" }, error: null }),
-        }),
-      } : Promise.resolve({ data: table === "cities" ? cities : [], error: null }),
+      select: () =>
+        table === "profiles"
+          ? {
+              eq: () => ({
+                maybeSingle: async () => ({ data: { full_name: "Student", photo_url: "/photo", university: "University" }, error: null }),
+              }),
+            }
+          : Promise.resolve({ data: table === "cities" ? cities : [], error: null }),
     }),
   } as unknown as Awaited<ReturnType<typeof createClient>>);
 
   const providerResult = {
-    originText: "Skopje", destinationText: "Bitola", dateLocal: null, dateEndLocal: null,
-    timeMode: null, startTime: null, endTime: null, requestedSeats: null, confidence: 1, warnings: [],
+    originText: "Skopje",
+    destinationText: "Bitola",
+    dateLocal: null,
+    dateEndLocal: null,
+    timeMode: null,
+    startTime: null,
+    endTime: null,
+    requestedSeats: null,
+    confidence: 1,
+    warnings: [],
   };
   const transport = vi.fn<typeof fetch>().mockImplementation(async (url, options) => {
-    if (String(url) !== "https://api.openai.com/v1/responses"
-        || new Headers(options?.headers).get("authorization") !== "Bearer project-test-key") {
+    if (String(url) !== "https://api.openai.com/v1/responses" || new Headers(options?.headers).get("authorization") !== "Bearer project-test-key") {
       return Response.json({ error: { message: "Unknown endpoint or credentials" } }, { status: 404 });
     }
     return Response.json({
@@ -63,10 +73,12 @@ it("searches for rides using the project key when the shell configures another p
   });
   vi.stubGlobal("fetch", transport);
 
-  const response = await POST(new Request("http://localhost/api/search", {
-    method: "POST",
-    body: JSON.stringify({ query: "Skopje to Bitola" }),
-  }));
+  const response = await POST(
+    new Request("http://localhost/api/search", {
+      method: "POST",
+      body: JSON.stringify({ query: "Skopje to Bitola" }),
+    }),
+  );
 
   expect(response.status).toBe(200);
   expect(transport).toHaveBeenCalledOnce();

@@ -4,7 +4,8 @@ export const onboardingEn = {
   "onboarding.intro": "Help fellow students recognise you at pickup.",
   "onboarding.progress": "Signup progress",
   "onboarding.verified": "Student email verified",
-  "onboarding.privacy": "Your name, photo and university are visible to other students. Your phone is shared with drivers when you request a seat. Your phone and optional social link are visible to fellow members in accepted ride rooms.",
+  "onboarding.privacy":
+    "Your name, photo and university are visible to other students. Your phone is shared with drivers when you request a seat. Your phone and optional social link are visible to fellow members in accepted ride rooms.",
   "onboarding.trusted": "Your trusted profile",
   "onboarding.required": "Fields marked * are required.",
   "onboarding.photo": "Profile photo",

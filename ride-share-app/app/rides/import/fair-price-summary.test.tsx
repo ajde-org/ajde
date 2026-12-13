@@ -17,7 +17,12 @@ describe("fair-share review evidence", () => {
     expect(screen.getByText(/Tolls are excluded/)).toBeTruthy();
   });
   it("labels missing fuel configuration as unavailable without showing a calculated cost", () => {
-    render(<RideCheckSummary cities={[]} check={{ status: "unavailable", trace: [{ callId: "price", tool: "fair_price", args: null, result: { error: "Configured petrol fuel price is unavailable." } }] }} />);
+    render(
+      <RideCheckSummary
+        cities={[]}
+        check={{ status: "unavailable", trace: [{ callId: "price", tool: "fair_price", args: null, result: { error: "Configured petrol fuel price is unavailable." } }] }}
+      />,
+    );
     expect(screen.getByText(/Fair-share evidence is unavailable/)).toBeTruthy();
     expect(screen.queryByText(/MKD per seat/)).toBeNull();
   });

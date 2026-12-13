@@ -9,9 +9,9 @@ const legacy = {
   "This driver accepts requests only from students of the same gender.": "booking.sameGender",
   "You already have an active request for this ride.": "booking.duplicate",
   "Your request could not be sent. Please try again.": "booking.failed",
-  "Seat request sent to the driver.": "booking.sent"
+  "Seat request sent to the driver.": "booking.sent",
 } as const;
-export type BookingNoticeKey = typeof legacy[keyof typeof legacy];
+export type BookingNoticeKey = (typeof legacy)[keyof typeof legacy];
 const keys: ReadonlySet<string> = new Set(Object.values(legacy));
 export function bookingNoticeKey(value: string): BookingNoticeKey {
   if (keys.has(value)) return value as BookingNoticeKey;

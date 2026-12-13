@@ -12,26 +12,40 @@ import { LandingSavings } from "./landing-savings";
 
 const { changeLocale } = vi.hoisted(() => ({ changeLocale: vi.fn() }));
 vi.mock("@/lib/i18n/actions", () => ({ changeLocale }));
-vi.mock("next/image", () => ({ default: ({ src, alt }: { src: string | { src: string }; alt: string }) =>
-  // eslint-disable-next-line @next/next/no-img-element
-  <img src={typeof src === "string" ? src : src.src} alt={alt} /> }));
+vi.mock("next/image", () => ({
+  default: ({ src, alt }: { src: string | { src: string }; alt: string }) => (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img src={typeof src === "string" ? src : src.src} alt={alt} />
+  ),
+}));
 
-afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.resetAllMocks(); });
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+  vi.resetAllMocks();
+});
 
 it("updates all landing copy immediately while preserving impact values", async () => {
   let finish!: (result: { ok: boolean }) => void;
-  changeLocale.mockImplementation(() => new Promise((resolve) => { finish = resolve; }));
+  changeLocale.mockImplementation(
+    () =>
+      new Promise(resolve => {
+        finish = resolve;
+      }),
+  );
   vi.spyOn(window, "scrollTo").mockImplementation(() => {});
   const summary = { savedCo2Kg: 21.4, savedFuelLitres: 9.2, uniqueParticipants: 3, completedSharedTrips: 2, excludedEstimateTrips: 0 };
-  const { container } = render(<>
-    <LanguageSelector />
-    <LandingHeroCopy />
-    <LandingMap />
-    <LandingSavings summary={summary} />
-    <ScrollHint />
-    <AboutSections />
-    <SiteFooter year={2026} />
-  </>);
+  const { container } = render(
+    <>
+      <LanguageSelector />
+      <LandingHeroCopy />
+      <LandingMap />
+      <LandingSavings summary={summary} />
+      <ScrollHint />
+      <AboutSections />
+      <SiteFooter year={2026} />
+    </>,
+  );
   expect(container.textContent).toContain(en["landing.intro"]);
   expect(container.textContent).toContain(en["about.visionHeading"]);
   fireEvent.click(screen.getByRole("button", { name: "Switch language" }));

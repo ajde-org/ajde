@@ -14,9 +14,11 @@ function subscribe(onChange: () => void) {
 /** A boundary must remain usable even when the layout/provider could not mount. */
 export function useErrorI18n() {
   const context = useOptionalI18n();
-  const locale = useSyncExternalStore(subscribe,
-    () => document.documentElement.lang === "mk" ? "mk" : "en",
-    () => "en");
+  const locale = useSyncExternalStore(
+    subscribe,
+    () => (document.documentElement.lang === "mk" ? "mk" : "en"),
+    () => "en",
+  );
   const messages = locale === "mk" ? errorsMk : errorsEn;
-  return { t: (key: keyof typeof errorsEn) => context ? context.t(key) : messages[key] };
+  return { t: (key: keyof typeof errorsEn) => (context ? context.t(key) : messages[key]) };
 }

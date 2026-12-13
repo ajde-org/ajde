@@ -20,8 +20,7 @@ type ParseResponse = {
   check?: RideCheckMetadata;
 };
 
-const inputClass =
-  "mt-2 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-slate-950 outline-none transition focus:border-emerald-600 focus:ring-2 focus:ring-emerald-100";
+const inputClass = "mt-2 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-slate-950 outline-none transition focus:border-emerald-600 focus:ring-2 focus:ring-emerald-100";
 
 export function ImportRideForm({ cities, pipelineEnabled = false }: { cities: { id: number; name_en: string; name_mk?: string }[]; pipelineEnabled?: boolean }) {
   const { t, notice } = useI18n();
@@ -90,27 +89,15 @@ export function ImportRideForm({ cities, pipelineEnabled = false }: { cities: { 
         return;
       }
 
-      const parsedResponse = parsedRidePostSchema.safeParse(
-        typeof payload === "object" && payload !== null && "parsed" in payload
-          ? payload.parsed
-          : null,
-      );
-      const importId =
-        typeof payload === "object" &&
-        payload !== null &&
-        "importId" in payload &&
-        typeof payload.importId === "string"
-          ? payload.importId
-          : null;
+      const parsedResponse = parsedRidePostSchema.safeParse(typeof payload === "object" && payload !== null && "parsed" in payload ? payload.parsed : null);
+      const importId = typeof payload === "object" && payload !== null && "importId" in payload && typeof payload.importId === "string" ? payload.importId : null;
 
       if (!parsedResponse.success || !importId) {
         setError("import.invalidDraft");
         return;
       }
 
-      const check = rideCheckMetadataSchema.safeParse(
-        typeof payload === "object" && payload !== null && "check" in payload ? payload.check : undefined,
-      );
+      const check = rideCheckMetadataSchema.safeParse(typeof payload === "object" && payload !== null && "check" in payload ? payload.check : undefined);
       setResult({ importId, parsed: parsedResponse.data, ...(check.success ? { check: check.data } : {}) });
     } catch {
       if (includedDraft && !consumptionConfirmed) setDraftState("uncertain");
@@ -124,42 +111,80 @@ export function ImportRideForm({ cities, pipelineEnabled = false }: { cities: { 
   return (
     <div className="space-y-7">
       <form className="space-y-5" onSubmit={submit} aria-busy={pending || readingScreenshot}>
-        {pipelineEnabled ? <div role="group" aria-label={t("import.method")} className="grid grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1">
-          {(["facebook", "viber"] as const).map(method => <button key={method} type="button"
-            aria-pressed={mode === method} disabled={pending || readingScreenshot}
-            onClick={() => { setMode(method); setResult(null); setError(""); }}
-            className={`rounded-lg px-3 py-3 text-sm font-semibold transition disabled:opacity-60 ${mode === method ? "bg-white text-slate-950 shadow-sm" : "text-slate-600 hover:text-slate-900"}`}>
-            {method === "facebook" ? t("import.facebook") : t("import.viber")}
-          </button>)}
-        </div> : null}
-        {pipelineEnabled ? <div hidden={!screenshotMode}>
-          <ScreenshotImport recovery={importRecovery} onRead={id => { setScreenshotRequestId(id); setDraftState("ready"); }} disabled={pending} onBusyChange={setReadingScreenshot}
-            onClearSelection={() => { setScreenshotRequestId(null); setDraftState("ready"); setScreenshotText(""); setResult(null); setError(""); }}
-            onSelect={post => { setScreenshotText(post.text); setResult(null); setError(""); }} />
-        </div> : null}
-        {!screenshotMode ? <label className="block text-sm font-medium text-slate-700">
-          {t("import.text")}<textarea
-            aria-label={t("import.text")}
-            className={`${inputClass} min-h-56 resize-y text-sm leading-relaxed disabled:opacity-60`}
-            maxLength={5_000}
-            minLength={10}
-            disabled={pending}
-            onChange={(event) => { setText(event.target.value); setResult(null); setError(""); }}
-            placeholder={t("import.placeholder")}
-            required
-            value={text}
-          />
-          <span className="mt-1 block text-right text-xs text-slate-500">{text.length}/5000</span>
-        </label> : null}
+        {pipelineEnabled ? (
+          <div role="group" aria-label={t("import.method")} className="grid grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1">
+            {(["facebook", "viber"] as const).map(method => (
+              <button
+                key={method}
+                type="button"
+                aria-pressed={mode === method}
+                disabled={pending || readingScreenshot}
+                onClick={() => {
+                  setMode(method);
+                  setResult(null);
+                  setError("");
+                }}
+                className={`rounded-lg px-3 py-3 text-sm font-semibold transition disabled:opacity-60 ${mode === method ? "bg-white text-slate-950 shadow-sm" : "text-slate-600 hover:text-slate-900"}`}
+              >
+                {method === "facebook" ? t("import.facebook") : t("import.viber")}
+              </button>
+            ))}
+          </div>
+        ) : null}
+        {pipelineEnabled ? (
+          <div hidden={!screenshotMode}>
+            <ScreenshotImport
+              recovery={importRecovery}
+              onRead={id => {
+                setScreenshotRequestId(id);
+                setDraftState("ready");
+              }}
+              disabled={pending}
+              onBusyChange={setReadingScreenshot}
+              onClearSelection={() => {
+                setScreenshotRequestId(null);
+                setDraftState("ready");
+                setScreenshotText("");
+                setResult(null);
+                setError("");
+              }}
+              onSelect={post => {
+                setScreenshotText(post.text);
+                setResult(null);
+                setError("");
+              }}
+            />
+          </div>
+        ) : null}
+        {!screenshotMode ? (
+          <label className="block text-sm font-medium text-slate-700">
+            {t("import.text")}
+            <textarea
+              aria-label={t("import.text")}
+              className={`${inputClass} min-h-56 resize-y text-sm leading-relaxed disabled:opacity-60`}
+              maxLength={5_000}
+              minLength={10}
+              disabled={pending}
+              onChange={event => {
+                setText(event.target.value);
+                setResult(null);
+                setError("");
+              }}
+              placeholder={t("import.placeholder")}
+              required
+              value={text}
+            />
+            <span className="mt-1 block text-right text-xs text-slate-500">{text.length}/5000</span>
+          </label>
+        ) : null}
         <div className="flex flex-col gap-3 border-t border-slate-200 pt-5 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-[.8125rem] text-slate-500">
-            {t("import.noPost")}{" "}<Link href="/rides/new" className="font-semibold text-brand-700 hover:underline">{t("import.manual")}</Link>
+            {t("import.noPost")}{" "}
+            <Link href="/rides/new" className="font-semibold text-brand-700 hover:underline">
+              {t("import.manual")}
+            </Link>
           </p>
-          <button
-            className="btn-primary disabled:opacity-50"
-            disabled={pending || readingScreenshot || recovery.blocked || postText.trim().length < 10}
-            type="submit"
-          >
+          <button className="btn-primary disabled:opacity-50" disabled={pending || readingScreenshot || recovery.blocked || postText.trim().length < 10} type="submit">
             {pending ? t("import.parsing") : includedDraft && draftState === "uncertain" ? t("import.checkDraftStatus") : t("import.reviewDraft")}
           </button>
         </div>
@@ -167,13 +192,17 @@ export function ImportRideForm({ cities, pipelineEnabled = false }: { cities: { 
 
       {!screenshotMode || includedDraft ? <AiRetryNotice action="draft" recovery={recovery} /> : null}
       {screenshotMode && draftState === "ready" ? <p className="text-sm text-slate-600">{t("import.draftExpiry")}</p> : null}
-      {screenshotMode && draftState !== "ready" ? <p role="status" className={`break-words rounded-xl p-3 text-sm ${result ? "bg-slate-50 text-slate-700" : "bg-amber-50 text-amber-950"}`}>
-        {t(result ? "import.draftReady" : draftState === "expired" ? "import.draftExpired" : draftState === "used" ? "import.draftUsed" : "import.draftUncertain")}
-      </p> : null}
+      {screenshotMode && draftState !== "ready" ? (
+        <p role="status" className={`break-words rounded-xl p-3 text-sm ${result ? "bg-slate-50 text-slate-700" : "bg-amber-50 text-amber-950"}`}>
+          {t(result ? "import.draftReady" : draftState === "expired" ? "import.draftExpired" : draftState === "used" ? "import.draftUsed" : "import.draftUncertain")}
+        </p>
+      ) : null}
       {error ? (
         <p role="alert" className="rounded-xl border border-red-300 bg-red-50 p-4 text-red-900">
           {notice(error, "import.parseFailed")}
-          <Link href="/rides/new" className="mt-2 block font-semibold underline">{t("import.enterManually")}</Link>
+          <Link href="/rides/new" className="mt-2 block font-semibold underline">
+            {t("import.enterManually")}
+          </Link>
         </p>
       ) : null}
 
@@ -184,7 +213,10 @@ export function ImportRideForm({ cities, pipelineEnabled = false }: { cities: { 
 
 function ParsedReview({ result, cities, pipelineEnabled }: { result: ParseResponse; cities: { id: number; name_en: string; name_mk?: string }[]; pipelineEnabled: boolean }) {
   const { locale, t } = useI18n();
-  const cityName = (id: number | null) => { const city = cities.find(city => city.id === id); return locale === "mk" ? city?.name_mk ?? city?.name_en : city?.name_en; };
+  const cityName = (id: number | null) => {
+    const city = cities.find(city => city.id === id);
+    return locale === "mk" ? (city?.name_mk ?? city?.name_en) : city?.name_en;
+  };
   const { parsed } = result;
   const fields = [
     [t("import.classification"), t(`import.kind.${parsed.classification}`)],
@@ -192,7 +224,10 @@ function ParsedReview({ result, cities, pipelineEnabled }: { result: ParseRespon
     [t("import.destination"), cityName(parsed.draft.destination.cityId) ?? parsed.draft.destination.rawText ?? t("import.needsReview")],
     [t("import.departure"), parsed.draft.departureAt ? formatDeparture(parsed.draft.departureAt, locale) : t("import.needsReview")],
     [t("import.seats"), parsed.draft.seatsTotal ?? t("import.needsReview")],
-    [t("import.price"), parsed.draft.pricePerSeatMkd !== null ? isFreeRide(parsed.draft.pricePerSeatMkd) ? t("ride.free") : formatMoney(locale, parsed.draft.pricePerSeatMkd) : t("import.priceNotStated")],
+    [
+      t("import.price"),
+      parsed.draft.pricePerSeatMkd !== null ? (isFreeRide(parsed.draft.pricePerSeatMkd) ? t("ride.free") : formatMoney(locale, parsed.draft.pricePerSeatMkd)) : t("import.priceNotStated"),
+    ],
   ];
 
   return (
@@ -200,13 +235,9 @@ function ParsedReview({ result, cities, pipelineEnabled }: { result: ParseRespon
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 className="text-lg font-bold text-emerald-950">{t("import.review")}</h2>
-          <p className="mt-1 text-sm text-emerald-900/75">
-            {t("import.confidence", { percent: formatNumber(locale, Math.round((parsed.draft.confidence ?? 0) * 100)) })}
-          </p>
+          <p className="mt-1 text-sm text-emerald-900/75">{t("import.confidence", { percent: formatNumber(locale, Math.round((parsed.draft.confidence ?? 0) * 100)) })}</p>
         </div>
-        <span className="rounded-full bg-white px-3 py-1 text-xs font-semibold uppercase text-emerald-800">
-          {t(`import.language.${parsed.sourceLanguage}`)}
-        </span>
+        <span className="rounded-full bg-white px-3 py-1 text-xs font-semibold uppercase text-emerald-800">{t(`import.language.${parsed.sourceLanguage}`)}</span>
       </div>
 
       <dl className="mt-5 grid gap-3 sm:grid-cols-2">
@@ -230,16 +261,11 @@ function ParsedReview({ result, cities, pipelineEnabled }: { result: ParseRespon
 
       {pipelineEnabled && result.check ? <RideCheckSummary check={result.check} cities={cities} /> : null}
 
-      {parsed.classification === "request" ? (
-        <p className="mt-4 rounded-lg bg-amber-100 px-3 py-2 text-sm text-amber-950">
-          {t("import.requestWarning")}</p>
-      ) : null}
+      {parsed.classification === "request" ? <p className="mt-4 rounded-lg bg-amber-100 px-3 py-2 text-sm text-amber-950">{t("import.requestWarning")}</p> : null}
 
-      <Link
-        className="mt-5 inline-flex btn-primary"
-        href={`/rides/new?import=${result.importId}`}
-      >
-        {t("import.continue")}</Link>
+      <Link className="mt-5 inline-flex btn-primary" href={`/rides/new?import=${result.importId}`}>
+        {t("import.continue")}
+      </Link>
     </section>
   );
 }

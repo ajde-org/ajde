@@ -9,8 +9,6 @@ import { createPortal } from "react-dom";
 
 // Shared calendar primitives for the landing search pill and the ride form's departure field.
 
-
-
 export function isoDate(date: Date) {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
 }
@@ -47,7 +45,14 @@ export function quickDatePicks(today: Date, t: Translator) {
  * clip it. It opens below the trigger, or above when there is no room, and closes on an outside
  * pointer or Escape.
  */
-export function Popover({ open, onClose, trigger, panel, label, children }: {
+export function Popover({
+  open,
+  onClose,
+  trigger,
+  panel,
+  label,
+  children,
+}: {
   open: boolean;
   onClose: () => void;
   trigger: RefObject<HTMLElement | null>;
@@ -76,7 +81,11 @@ export function Popover({ open, onClose, trigger, panel, label, children }: {
     if (panel.current) observer?.observe(panel.current);
     window.addEventListener("resize", place);
     window.addEventListener("scroll", place, true);
-    return () => { observer?.disconnect(); window.removeEventListener("resize", place); window.removeEventListener("scroll", place, true); };
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener("resize", place);
+      window.removeEventListener("scroll", place, true);
+    };
   }, [open, trigger, panel]);
 
   useEffect(() => {
@@ -85,24 +94,48 @@ export function Popover({ open, onClose, trigger, panel, label, children }: {
       const target = event.target as Node;
       if (!trigger.current?.contains(target) && !panel.current?.contains(target)) onClose();
     };
-    const onKey = (event: KeyboardEvent) => { if (event.key === "Escape") onClose(); };
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") onClose();
+    };
     document.addEventListener("pointerdown", onPointer);
     document.addEventListener("keydown", onKey);
-    return () => { document.removeEventListener("pointerdown", onPointer); document.removeEventListener("keydown", onKey); };
+    return () => {
+      document.removeEventListener("pointerdown", onPointer);
+      document.removeEventListener("keydown", onKey);
+    };
   }, [open, onClose, trigger, panel]);
 
   if (!open) return null;
-  return createPortal(<div ref={panel} role="dialog" aria-label={label} style={position}
-    className="fixed z-[60] w-[min(20rem,calc(100vw-1.5rem))] rounded-2xl border border-[#16201a]/8 bg-white p-4 shadow-[0_24px_60px_-12px_rgb(11_42_23/0.35)]">
-    {children}
-  </div>, document.body);
+  return createPortal(
+    <div
+      ref={panel}
+      role="dialog"
+      aria-label={label}
+      style={position}
+      className="fixed z-[60] w-[min(20rem,calc(100vw-1.5rem))] rounded-2xl border border-[#16201a]/8 bg-white p-4 shadow-[0_24px_60px_-12px_rgb(11_42_23/0.35)]"
+    >
+      {children}
+    </div>,
+    document.body,
+  );
 }
 
 export function ChipRow({ options, value, onChoose }: { options: { id: string; label: string; value: string }[]; value: string; onChoose: (value: string) => void }) {
-  return <div className="flex gap-1">
-    {options.map((option) => <button key={option.id} type="button" onClick={() => onChoose(option.value)} aria-pressed={value === option.value}
-      className={`min-h-0 flex-1 rounded-full px-2 py-1.5 text-[13px] font-semibold ${value === option.value ? "bg-[#16201a] text-white" : "bg-[#f1f4f1] hover:bg-[#e6ebe5]"}`}>{option.label}</button>)}
-  </div>;
+  return (
+    <div className="flex gap-1">
+      {options.map(option => (
+        <button
+          key={option.id}
+          type="button"
+          onClick={() => onChoose(option.value)}
+          aria-pressed={value === option.value}
+          className={`min-h-0 flex-1 rounded-full px-2 py-1.5 text-[13px] font-semibold ${value === option.value ? "bg-[#16201a] text-white" : "bg-[#f1f4f1] hover:bg-[#e6ebe5]"}`}
+        >
+          {option.label}
+        </button>
+      ))}
+    </div>
+  );
 }
 
 /** Month grid; past days are disabled. `value` is yyyy-mm-dd or empty. */
@@ -119,26 +152,60 @@ export function MonthCalendar({ value, onChoose, today, maxDate }: { value: stri
   const isCurrentMonth = month.getFullYear() === today.getFullYear() && month.getMonth() === today.getMonth();
   const isLastMonth = maxDate ? month.getFullYear() === maxDate.getFullYear() && month.getMonth() === maxDate.getMonth() : false;
 
-  return <div>
-    <div className="flex items-center justify-between">
-      <button type="button" aria-label={t("date.previousMonth")} disabled={isCurrentMonth} onClick={() => setMonth(new Date(month.getFullYear(), month.getMonth() - 1, 1))} className="grid size-8 min-h-0 place-items-center rounded-full hover:bg-[#f1f4f1] disabled:opacity-30">‹</button>
-      <p className="font-display text-[15px] font-bold" aria-live="polite">{formatLocalizedDate(locale, month, { month: "long", year: "numeric" })}</p>
-      <button type="button" aria-label={t("date.nextMonth")} disabled={isLastMonth} onClick={() => setMonth(new Date(month.getFullYear(), month.getMonth() + 1, 1))} className="grid size-8 min-h-0 place-items-center rounded-full hover:bg-[#f1f4f1] disabled:opacity-30">›</button>
+  return (
+    <div>
+      <div className="flex items-center justify-between">
+        <button
+          type="button"
+          aria-label={t("date.previousMonth")}
+          disabled={isCurrentMonth}
+          onClick={() => setMonth(new Date(month.getFullYear(), month.getMonth() - 1, 1))}
+          className="grid size-8 min-h-0 place-items-center rounded-full hover:bg-[#f1f4f1] disabled:opacity-30"
+        >
+          ‹
+        </button>
+        <p className="font-display text-[15px] font-bold" aria-live="polite">
+          {formatLocalizedDate(locale, month, { month: "long", year: "numeric" })}
+        </p>
+        <button
+          type="button"
+          aria-label={t("date.nextMonth")}
+          disabled={isLastMonth}
+          onClick={() => setMonth(new Date(month.getFullYear(), month.getMonth() + 1, 1))}
+          className="grid size-8 min-h-0 place-items-center rounded-full hover:bg-[#f1f4f1] disabled:opacity-30"
+        >
+          ›
+        </button>
+      </div>
+      <div className="mt-2 grid grid-cols-7 gap-0.5 text-center">
+        {weekdays.map(day => (
+          <span key={day} className="py-1 text-[13px] font-semibold text-[#849182]">
+            {day}
+          </span>
+        ))}
+        {Array.from({ length: leading }, (_, index) => (
+          <span key={`gap-${index}`} />
+        ))}
+        {Array.from({ length: daysInMonth }, (_, index) => {
+          const date = new Date(month.getFullYear(), month.getMonth(), index + 1);
+          const key = isoDate(date);
+          const selected = key === value;
+          const isToday = key === isoDate(today);
+          return (
+            <button
+              key={key}
+              type="button"
+              disabled={date < today || Boolean(maxDate && date > maxDate)}
+              onClick={() => onChoose(key)}
+              aria-pressed={selected}
+              aria-label={formatLocalizedDate(locale, date, { weekday: "long", day: "numeric", month: "long" })}
+              className={`mx-auto grid size-9 min-h-0 place-items-center rounded-full text-sm font-medium ${selected ? "bg-[#16201a] text-white" : isToday ? "text-[#15803d] ring-2 ring-inset ring-[#22c55e]" : "hover:bg-[#f1f4f1]"} disabled:text-[#c7d1c4] disabled:hover:bg-transparent`}
+            >
+              {index + 1}
+            </button>
+          );
+        })}
+      </div>
     </div>
-    <div className="mt-2 grid grid-cols-7 gap-0.5 text-center">
-      {weekdays.map((day) => <span key={day} className="py-1 text-[13px] font-semibold text-[#849182]">{day}</span>)}
-      {Array.from({ length: leading }, (_, index) => <span key={`gap-${index}`} />)}
-      {Array.from({ length: daysInMonth }, (_, index) => {
-        const date = new Date(month.getFullYear(), month.getMonth(), index + 1);
-        const key = isoDate(date);
-        const selected = key === value;
-        const isToday = key === isoDate(today);
-        return <button key={key} type="button" disabled={date < today || Boolean(maxDate && date > maxDate)} onClick={() => onChoose(key)} aria-pressed={selected}
-          aria-label={formatLocalizedDate(locale, date, { weekday: "long", day: "numeric", month: "long" })}
-          className={`mx-auto grid size-9 min-h-0 place-items-center rounded-full text-sm font-medium ${selected ? "bg-[#16201a] text-white" : isToday ? "text-[#15803d] ring-2 ring-inset ring-[#22c55e]" : "hover:bg-[#f1f4f1]"} disabled:text-[#c7d1c4] disabled:hover:bg-transparent`}>
-          {index + 1}
-        </button>;
-      })}
-    </div>
-  </div>;
+  );
 }

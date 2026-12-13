@@ -9,10 +9,15 @@ import { roadDistanceKm } from "./road-distance";
 const session = vi.hoisted(() => ({ userId: "driver-1" as string | null }));
 const userClient = {
   auth: { getUser: async () => ({ data: { user: session.userId ? { id: session.userId } : null } }) },
-  from: () => ({ select: async () => ({ data: [
-    { id: 1, lat: 41.99646, lng: 21.43141 },
-    { id: 3, lat: 41.03226, lng: 21.33553 },
-  ], error: null }) }),
+  from: () => ({
+    select: async () => ({
+      data: [
+        { id: 1, lat: 41.99646, lng: 21.43141 },
+        { id: 3, lat: 41.03226, lng: 21.33553 },
+      ],
+      error: null,
+    }),
+  }),
 };
 const osrmOk = () => vi.fn<typeof fetch>().mockResolvedValue(Response.json({ code: "Ok", routes: [{ distance: 174255.6, duration: 9000 }] }));
 
@@ -41,7 +46,8 @@ it("takes the permit with the service-role client, for the user in the caller's 
 
 it("refuses to route without a signed-in user and takes no permit", async () => {
   session.userId = null;
-  const transport = vi.fn(); vi.stubGlobal("fetch", transport);
+  const transport = vi.fn();
+  vi.stubGlobal("fetch", transport);
   expect(await roadDistanceKm(userClient, 1, 3)).toMatchObject({ ok: false, status: 401 });
   expect(admin.rpc).not.toHaveBeenCalled();
   expect(transport).not.toHaveBeenCalled();
@@ -49,7 +55,8 @@ it("refuses to route without a signed-in user and takes no permit", async () => 
 
 it("asks for a quick retry while the global routing slot is busy", async () => {
   admin.rpc.mockResolvedValue({ data: { status: "busy" }, error: null });
-  const transport = vi.fn(); vi.stubGlobal("fetch", transport);
+  const transport = vi.fn();
+  vi.stubGlobal("fetch", transport);
   const result = await roadDistanceKm(userClient, 1, 3);
   expect(result).toEqual({ ok: false, error: "Waiting for the routing service.", status: 429, retryAfterMs: 1300, retryAfterSeconds: 2 });
   expect(result).not.toHaveProperty("code");
@@ -58,10 +65,15 @@ it("asks for a quick retry while the global routing slot is busy", async () => {
 
 it("reports the per-user limit with its own code and the time until the window resets", async () => {
   admin.rpc.mockResolvedValue({ data: { status: "user_limit", retry_after_ms: 125_400 }, error: null });
-  const transport = vi.fn(); vi.stubGlobal("fetch", transport);
+  const transport = vi.fn();
+  vi.stubGlobal("fetch", transport);
   expect(await roadDistanceKm(userClient, 1, 3)).toEqual({
-    ok: false, error: "Too many distance lookups. Enter km manually or try again later.", status: 429,
-    code: "user_limit", retryAfterMs: 125_400, retryAfterSeconds: 126,
+    ok: false,
+    error: "Too many distance lookups. Enter km manually or try again later.",
+    status: 429,
+    code: "user_limit",
+    retryAfterMs: 125_400,
+    retryAfterSeconds: 126,
   });
   expect(transport).not.toHaveBeenCalled();
 });
@@ -73,14 +85,18 @@ it.each([
   { data: { status: "user_limit" }, error: null },
 ])("treats a failed or unexpected permit response as unavailable routing (%o)", async response => {
   admin.rpc.mockResolvedValue(response);
-  const transport = vi.fn(); vi.stubGlobal("fetch", transport);
+  const transport = vi.fn();
+  vi.stubGlobal("fetch", transport);
   expect(await roadDistanceKm(userClient, 1, 3)).toEqual({ ok: false, error: "Routing is unavailable. Enter km manually.", status: 503 });
   expect(transport).not.toHaveBeenCalled();
 });
 
 it("reports routing as unavailable when the service-role client cannot be created", async () => {
-  admin.create.mockImplementation(() => { throw new Error("Missing SUPABASE_SECRET_KEY"); });
-  const transport = vi.fn(); vi.stubGlobal("fetch", transport);
+  admin.create.mockImplementation(() => {
+    throw new Error("Missing SUPABASE_SECRET_KEY");
+  });
+  const transport = vi.fn();
+  vi.stubGlobal("fetch", transport);
   expect(await roadDistanceKm(userClient, 1, 3)).toEqual({ ok: false, error: "Routing is unavailable. Enter km manually.", status: 503 });
   expect(transport).not.toHaveBeenCalled();
 });

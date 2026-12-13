@@ -4,8 +4,8 @@ const mocks = vi.hoisted(() => ({ access: vi.fn(), transcript: vi.fn(), model: v
 vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: () => ({ rpc: async () => ({ data: true, error: null }) }) }));
 vi.mock("server-only", () => ({}));
 vi.mock("./server", () => ({ roomAccess: mocks.access }));
-vi.mock("./transcript", async original => ({ ...await original<typeof import("./transcript")>(), loadTranscript: mocks.transcript }));
-vi.mock("@/lib/ai/chat-assistant", async original => ({ ...await original<typeof import("@/lib/ai/chat-assistant")>(), runChatAssistant: mocks.model }));
+vi.mock("./transcript", async original => ({ ...(await original<typeof import("./transcript")>()), loadTranscript: mocks.transcript }));
+vi.mock("@/lib/ai/chat-assistant", async original => ({ ...(await original<typeof import("@/lib/ai/chat-assistant")>()), runChatAssistant: mocks.model }));
 import { assistRoom } from "./ai-service";
 import { TranscriptTooLarge } from "./transcript";
 import { ChatAiError } from "@/lib/ai/chat-assistant";
@@ -17,7 +17,10 @@ beforeEach(() => {
   vi.stubEnv("OPENAI_API_KEY", "test-only");
   mocks.access.mockReset().mockResolvedValue(access);
   mocks.transcript.mockReset().mockResolvedValue({ messages: [msg], cutoff: { id: msg.id, created_at: msg.created_at } });
-  mocks.permit.mockReset().mockResolvedValue({ data: { admitted: true, operationId: "94000000-0000-4000-8000-000000000002", admittedAt: new Date().toISOString(), deadlineAt: new Date(Date.now() + 120_000).toISOString() }, error: null });
+  mocks.permit.mockReset().mockResolvedValue({
+    data: { admitted: true, operationId: "94000000-0000-4000-8000-000000000002", admittedAt: new Date().toISOString(), deadlineAt: new Date(Date.now() + 120_000).toISOString() },
+    error: null,
+  });
   mocks.model.mockReset().mockResolvedValue({ insufficientEvidence: false, items: [{ category: "decision", text: "Meet at 17:30", messageIds: [msg.id] }] });
 });
 afterEach(() => vi.unstubAllEnvs());
@@ -30,14 +33,18 @@ describe("private AI service", () => {
     expect(mocks.permit).toHaveBeenCalledWith("admit_ai_operation", { p_feature: "chat_assist" });
     expect(mocks.model).toHaveBeenCalledWith(mode === "summary" ? request : { ...request, question: "When?" }, [msg], undefined, "en");
   });
-  it.each([{ messages: [msg] }, { userId: "forged" }, { mode: "question", question: " " }, { mode: "question", question: "a".repeat(1001) }, { rideId: "bad" }])("rejects invalid/forged input", async extra => {
-    expect(await assistRoom({ rideId, mode: "summary", ...extra })).toMatchObject({ ok: false, code: "invalid" });
-    expect(mocks.access).not.toHaveBeenCalled();
-  });
+  it.each([{ messages: [msg] }, { userId: "forged" }, { mode: "question", question: " " }, { mode: "question", question: "a".repeat(1001) }, { rideId: "bad" }])(
+    "rejects invalid/forged input",
+    async extra => {
+      expect(await assistRoom({ rideId, mode: "summary", ...extra })).toMatchObject({ ok: false, code: "invalid" });
+      expect(mocks.access).not.toHaveBeenCalled();
+    },
+  );
   it("denies other-room and non-member requests before reading or calling the model", async () => {
     mocks.access.mockResolvedValue({ ok: false, code: "unavailable" });
     expect(await assistRoom({ rideId, mode: "summary" })).toMatchObject({ ok: false, code: "unavailable" });
-    expect(mocks.transcript).not.toHaveBeenCalled(); expect(mocks.model).not.toHaveBeenCalled();
+    expect(mocks.transcript).not.toHaveBeenCalled();
+    expect(mocks.model).not.toHaveBeenCalled();
   });
   it.each([2, 3])("drops output when authorization is lost at check %s", async check => {
     for (let i = 1; i < check; i++) mocks.access.mockResolvedValueOnce(access);
@@ -57,14 +64,16 @@ describe("private AI service", () => {
     expect(await assistRoom({ rideId, mode: "summary" })).toMatchObject({ code: "too_large" });
     mocks.transcript.mockRejectedValueOnce(new Error());
     expect(await assistRoom({ rideId, mode: "summary" })).toMatchObject({ code: "database" });
-    expect(mocks.permit).not.toHaveBeenCalled(); expect(mocks.model).not.toHaveBeenCalled();
+    expect(mocks.permit).not.toHaveBeenCalled();
+    expect(mocks.model).not.toHaveBeenCalled();
   });
   it("checks configuration and the database budget before the provider", async () => {
     vi.stubEnv("CHAT_AI_ENABLED", "true");
-  vi.stubEnv("OPENAI_API_KEY", "");
+    vi.stubEnv("OPENAI_API_KEY", "");
     expect(await assistRoom({ rideId, mode: "summary" })).toMatchObject({ code: "missing_key" });
     vi.stubEnv("CHAT_AI_ENABLED", "true");
-  vi.stubEnv("OPENAI_API_KEY", "test-only"); mocks.permit.mockResolvedValueOnce({ data: { admitted: false, reason: "allowance_limit", retryAfterSeconds: 13, retryAt: new Date(Date.now() + 13_000).toISOString() }, error: null });
+    vi.stubEnv("OPENAI_API_KEY", "test-only");
+    mocks.permit.mockResolvedValueOnce({ data: { admitted: false, reason: "allowance_limit", retryAfterSeconds: 13, retryAt: new Date(Date.now() + 13_000).toISOString() }, error: null });
     expect(await assistRoom({ rideId, mode: "summary" })).toMatchObject({ code: "rate_limit" });
     mocks.permit.mockResolvedValueOnce({ data: null, error: {} });
     expect(await assistRoom({ rideId, mode: "summary" })).toMatchObject({ code: "provider", error: "AI is temporarily unavailable. Please try again." });

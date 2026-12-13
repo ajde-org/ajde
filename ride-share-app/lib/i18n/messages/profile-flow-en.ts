@@ -130,8 +130,9 @@ export const profileFlowEn = {
   "impact.how": "How these estimates work",
   "impact.counted.one": "{included} of {eligible} trip counted · {excluded} excluded",
   "impact.counted.other": "{included} of {eligible} trips counted · {excluded} excluded",
-  "impact.assumption1": "Estimated savings assume each accepted passenger seat replaces a separate car making the same trip with the shared car's consumption. These are estimates, not measured emissions.",
+  "impact.assumption1":
+    "Estimated savings assume each accepted passenger seat replaces a separate car making the same trip with the shared car's consumption. These are estimates, not measured emissions.",
   "impact.assumption2": "Personal savings belong to passengers for their accepted seats. Drivers receive no additional credit for driving; each trip contributes once to the platform total.",
   "impact.assumption3": "Only departed, completed rides with accepted seats qualify. Petrol and diesel are supported; missing cars, invalid distance or consumption, and other fuels are excluded.",
-  "impact.assumption4": "Calculations use currently stored trip and car data, not immutable history. Cancelling an accepted booking can reduce these totals."
+  "impact.assumption4": "Calculations use currently stored trip and car data, not immutable history. Cancelling an accepted booking can reduce these totals.",
 } as const;

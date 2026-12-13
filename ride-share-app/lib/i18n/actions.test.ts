@@ -6,7 +6,10 @@ vi.mock("next/headers", () => ({ cookies: vi.fn(async () => ({ set: setCookie, g
 import { changeLocale } from "./actions";
 import { getI18n } from "./server";
 
-beforeEach(() => { vi.clearAllMocks(); vi.unstubAllEnvs(); });
+beforeEach(() => {
+  vi.clearAllMocks();
+  vi.unstubAllEnvs();
+});
 
 it.each(["fr", null, {}, "mk-MK", ""])("rejects invalid locale %j without setting a cookie", async value => {
   expect(await changeLocale(value)).toEqual({ ok: false });
@@ -17,7 +20,11 @@ it("persists an explicit preference securely in production", async () => {
   vi.stubEnv("NODE_ENV", "production");
   expect(await changeLocale("mk")).toEqual({ ok: true });
   expect(setCookie).toHaveBeenCalledWith("ajde_locale", "mk", {
-    maxAge: 31536000, path: "/", httpOnly: true, secure: true, sameSite: "lax",
+    maxAge: 31536000,
+    path: "/",
+    httpOnly: true,
+    secure: true,
+    sameSite: "lax",
   });
 });
 

@@ -2,13 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import fixtures from "../../fixtures/posts/posts.json";
 
-import {
-  parseRidePost,
-  removeDepartureWithoutTime,
-  resolveParsedLocations,
-  stubParseRidePost,
-  validateCanonicalLocations,
-} from "./parse-ride-post";
+import { parseRidePost, removeDepartureWithoutTime, resolveParsedLocations, stubParseRidePost, validateCanonicalLocations } from "./parse-ride-post";
 
 describe("parseRidePost", () => {
   it.each(["okolu 11 casot", "okolu 11 chasot", "околу 11 часот"])("does not claim a missing time for %s", text => {
@@ -23,9 +17,7 @@ describe("parseRidePost", () => {
     delete process.env.OPENAI_API_KEY;
 
     try {
-      await expect(
-        parseRidePost("Skopje to Bitola", { cities: [], pickupPoints: [] }),
-      ).rejects.toMatchObject({ code: "missing_key" });
+      await expect(parseRidePost("Skopje to Bitola", { cities: [], pickupPoints: [] })).rejects.toMatchObject({ code: "missing_key" });
     } finally {
       if (previousKey === undefined) delete process.env.OPENAI_API_KEY;
       else process.env.OPENAI_API_KEY = previousKey;
@@ -45,16 +37,12 @@ describe("validateCanonicalLocations", () => {
         { id: 1, nameMk: "Скопје", nameEn: "Skopje", aliases: [] },
         { id: 3, nameMk: "Битола", nameEn: "Bitola", aliases: [] },
       ],
-      pickupPoints: [
-        { id: 1, cityId: 1, nameMk: "Мавровка", nameEn: "Mavrovka", aliases: [] },
-      ],
+      pickupPoints: [{ id: 1, cityId: 1, nameMk: "Мавровка", nameEn: "Mavrovka", aliases: [] }],
     });
 
     expect(validated.draft.origin).toMatchObject({ cityId: null, pickupPointId: null });
     expect(validated.draft.destination.pickupPointId).toBeNull();
-    expect(validated.draft.warnings).toEqual(
-      expect.arrayContaining([expect.objectContaining({ code: "needs_review" })]),
-    );
+    expect(validated.draft.warnings).toEqual(expect.arrayContaining([expect.objectContaining({ code: "needs_review" })]));
   });
 });
 
@@ -94,9 +82,7 @@ describe("resolveParsedLocations", () => {
     });
 
     expect(resolved.draft.origin).toMatchObject({ cityId: null, pickupPointId: null });
-    expect(resolved.draft.warnings).toEqual(
-      expect.arrayContaining([expect.objectContaining({ field: "origin" })]),
-    );
+    expect(resolved.draft.warnings).toEqual(expect.arrayContaining([expect.objectContaining({ field: "origin" })]));
   });
 
   it("resolves one unambiguous canonical place embedded in surrounding raw text", async () => {
@@ -151,9 +137,7 @@ describe("removeDepartureWithoutTime", () => {
     const guarded = removeDepartureWithoutTime(fixtures[3].text, parsed);
 
     expect(guarded.draft.departureAt).toBeNull();
-    expect(guarded.draft.warnings).toEqual(
-      expect.arrayContaining([expect.objectContaining({ field: "departureAt" })]),
-    );
+    expect(guarded.draft.warnings).toEqual(expect.arrayContaining([expect.objectContaining({ field: "departureAt" })]));
   });
 });
 

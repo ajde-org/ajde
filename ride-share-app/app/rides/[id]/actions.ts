@@ -23,11 +23,7 @@ export async function requestBooking(rideId: string, formData: FormData) {
   const user = await requireCompleteProfile(`/rides/${rideId}`);
   const supabase = await createClient();
 
-  const { data: ride, error } = await supabase
-    .from("rides")
-    .select("id, driver_id, departure_at, status, seats_available, gender_preference")
-    .eq("id", rideId)
-    .maybeSingle();
+  const { data: ride, error } = await supabase.from("rides").select("id, driver_id, departure_at, status, seats_available, gender_preference").eq("id", rideId).maybeSingle();
   if (error || !ride) redirect(detailUrl(rideId, "error", "This ride is no longer available."));
 
   const eligibilityError = requestEligibility({
@@ -41,12 +37,9 @@ export async function requestBooking(rideId: string, formData: FormData) {
   if (eligibilityError) redirect(detailUrl(rideId, "error", eligibilityError));
 
   if (ride.gender_preference === "same_as_driver" && ride.driver_id) {
-    const { data: profiles } = await supabase
-      .from("profiles")
-      .select("id, gender")
-      .in("id", [ride.driver_id, user.id]);
-    const driverGender = profiles?.find((profile) => profile.id === ride.driver_id)?.gender;
-    const passengerGender = profiles?.find((profile) => profile.id === user.id)?.gender;
+    const { data: profiles } = await supabase.from("profiles").select("id, gender").in("id", [ride.driver_id, user.id]);
+    const driverGender = profiles?.find(profile => profile.id === ride.driver_id)?.gender;
+    const passengerGender = profiles?.find(profile => profile.id === user.id)?.gender;
     if (!canRequestSameGenderRide(driverGender, passengerGender)) {
       redirect(detailUrl(rideId, "error", "This driver accepts requests only from students of the same gender."));
     }
@@ -59,9 +52,7 @@ export async function requestBooking(rideId: string, formData: FormData) {
     message: validation.data.message,
   });
   if (insertError) {
-    const message = insertError.code === "23505"
-      ? "You already have an active request for this ride."
-      : "Your request could not be sent. Please try again.";
+    const message = insertError.code === "23505" ? "You already have an active request for this ride." : "Your request could not be sent. Please try again.";
     redirect(detailUrl(rideId, "error", message));
   }
 

@@ -57,7 +57,8 @@ export const aboutEn = {
   "about.data": "data behind every number",
   "about.dataBody": "We count only completed rides with real distance and car data.",
   "about.cta": "Your next trip home has room for more.",
-  "about.methodology": "Completed trips with accepted passengers; demo rides excluded. Participants count each driver or passenger once. Savings assume each passenger seat replaces a separate car; petrol and diesel trips with valid distance and consumption only.",
+  "about.methodology":
+    "Completed trips with accepted passengers; demo rides excluded. Participants count each driver or passenger once. Savings assume each passenger seat replaces a separate car; petrol and diesel trips with valid distance and consumption only.",
   "about.bitolaAlt": "Post: free seats, Tuesday 22.09, Skopje to Bitola, leaving at 14:00, message me.",
   "about.ohridAlt": "Post: ride Ohrid to Skopje on 22.09, 3 seats, leaving at 7:30, with a phone number.",
   "about.kavadarciAlt": "Post: looking for one seat tomorrow between 7 and 8 from the DENI terminal to Kavadarci.",

@@ -61,9 +61,13 @@ async function collectImpact(userId: string | null, excludeDemo = false) {
   // Keyset pagination is deterministic and stays bounded even if the server caps
   // responses below our limit. Only an empty page proves traversal is complete.
   for (;;) {
-    let rideQuery = supabase.from("rides")
+    let rideQuery = supabase
+      .from("rides")
       .select("id, driver_id, details, car:cars!rides_car_id_fkey(fuel_type, consumption_l_100km)")
-      .eq("status", "completed").lt("departure_at", cutoff).order("id").limit(100);
+      .eq("status", "completed")
+      .lt("departure_at", cutoff)
+      .order("id")
+      .limit(100);
     if (rideCursor) rideQuery = rideQuery.gt("id", rideCursor);
     const { data: rides, error } = await rideQuery;
     if (error || !rides) throw new Error("Unable to load impact estimates.");
@@ -73,9 +77,16 @@ async function collectImpact(userId: string | null, excludeDemo = false) {
     // Bookings are queried independently: embedded one-to-many results can be
     // silently truncated, whereas the embedded car is a single FK snapshot.
     for (;;) {
-      let bookingQuery = supabase.from("bookings")
-        .select("id, ride_id, passenger_id, seats").in("ride_id", rides.map(ride => ride.id))
-        .eq("status", "accepted").order("id").limit(200);
+      let bookingQuery = supabase
+        .from("bookings")
+        .select("id, ride_id, passenger_id, seats")
+        .in(
+          "ride_id",
+          rides.map(ride => ride.id),
+        )
+        .eq("status", "accepted")
+        .order("id")
+        .limit(200);
       if (bookingCursor) bookingQuery = bookingQuery.gt("id", bookingCursor);
       const { data: bookings, error: bookingError } = await bookingQuery;
       if (bookingError || !bookings) throw new Error("Unable to load impact estimates.");
@@ -99,19 +110,27 @@ async function collectImpact(userId: string | null, excludeDemo = false) {
       const car = ride.car;
       platform.eligibleTrips++;
       if (personalSeats) personal.eligibleTrips++;
-      if (typeof distance !== "number" || !Number.isFinite(distance) || distance <= 0 ||
-          !car || !Number.isFinite(car.consumption_l_100km) || car.consumption_l_100km <= 0 ||
-          (car.fuel_type !== "petrol" && car.fuel_type !== "diesel")) {
+      if (
+        typeof distance !== "number" ||
+        !Number.isFinite(distance) ||
+        distance <= 0 ||
+        !car ||
+        !Number.isFinite(car.consumption_l_100km) ||
+        car.consumption_l_100km <= 0 ||
+        (car.fuel_type !== "petrol" && car.fuel_type !== "diesel")
+      ) {
         platform.excludedTrips++;
         if (personalSeats) personal.excludedTrips++;
         continue;
       }
       const estimate = calculateRideEstimate({
-        distanceKm: distance, consumptionL100Km: car.consumption_l_100km,
+        distanceKm: distance,
+        consumptionL100Km: car.consumption_l_100km,
         fuelType: car.fuel_type,
         // Emissions are price-independent. Satisfy the calculator's cost inputs,
         // then discard all cost outputs; no fuel-price configuration is needed.
-        fuelPriceMkdL: 1, seats: 1,
+        fuelPriceMkdL: 1,
+        seats: 1,
       });
       const tripCo2Kg = estimate.tripCo2Kg;
       if (!Number.isFinite((platform.savedCo2Kg + tripCo2Kg * seats) * 100)) {

@@ -14,13 +14,43 @@ import { OfferWorkspace } from "./offer-workspace";
 const car = { id: "92000000-0000-4000-8000-000000000001", make: "Volkswagen", model: "Golf", fuel_type: "petrol" as const, consumption_l_100km: 6, color: "Blue", plate_last3: "123", seats_total: 4 };
 const props: ComponentProps<typeof OfferWorkspace> = {
   userId: "car-driver",
-  cars: [car], carModels: [{ id: 1, make: "Volkswagen", model: "Golf", engine_size_l: 1.4, fuel_type: "petrol", consumption_l_100km: 6, release_year: 2015 }],
-  cities: [{ id: 1, name_en: "Skopje", name_mk: "Скопје" }, { id: 2, name_en: "Bitola", name_mk: "Битола" }],
-  pickupPoints: [], fuelPrices: { petrol: 80, diesel: 70 }, submissionId: "92000000-0000-4000-8000-000000000002", isImportedDraft: false,
-  initialDraft: { source: "native", importId: null, origin: { cityId: null, pickupPointId: null, rawText: null }, destination: { cityId: null, pickupPointId: null, rawText: null }, departureAt: null, distanceKm: null, seatsTotal: null, carId: null, car: null, pricePerSeatMkd: null, notes: null, tags: [], genderPreference: "any", confidence: null, fieldConfidence: [], warnings: [] },
+  cars: [car],
+  carModels: [{ id: 1, make: "Volkswagen", model: "Golf", engine_size_l: 1.4, fuel_type: "petrol", consumption_l_100km: 6, release_year: 2015 }],
+  cities: [
+    { id: 1, name_en: "Skopje", name_mk: "Скопје" },
+    { id: 2, name_en: "Bitola", name_mk: "Битола" },
+  ],
+  pickupPoints: [],
+  fuelPrices: { petrol: 80, diesel: 70 },
+  submissionId: "92000000-0000-4000-8000-000000000002",
+  isImportedDraft: false,
+  initialDraft: {
+    source: "native",
+    importId: null,
+    origin: { cityId: null, pickupPointId: null, rawText: null },
+    destination: { cityId: null, pickupPointId: null, rawText: null },
+    departureAt: null,
+    distanceKm: null,
+    seatsTotal: null,
+    carId: null,
+    car: null,
+    pricePerSeatMkd: null,
+    notes: null,
+    tags: [],
+    genderPreference: "any",
+    confidence: null,
+    fieldConfidence: [],
+    warnings: [],
+  },
 };
-afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
-beforeEach(() => { vi.clearAllMocks(); sessionStorage.clear(); });
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+beforeEach(() => {
+  vi.clearAllMocks();
+  sessionStorage.clear();
+});
 
 describe("ride car selection", () => {
   it("preselects a single saved car and submits its id from the compact summary", () => {
@@ -84,23 +114,38 @@ describe("ride car selection", () => {
 
   it("retains entered car details when saving fails", async () => {
     mocks.saveCar.mockResolvedValue({ ok: false, message: "form.carSaveFailed" });
-    const view = render(<I18nProvider locale="en" messages={en}><OfferWorkspace {...props} cars={[]} /></I18nProvider>);
+    const view = render(
+      <I18nProvider locale="en" messages={en}>
+        <OfferWorkspace {...props} cars={[]} />
+      </I18nProvider>,
+    );
     fireEvent.change(screen.getByLabelText("Model"), { target: { value: "1" } });
     fireEvent.change(screen.getByLabelText("Color (optional)"), { target: { value: "Blue" } });
     fireEvent.change(screen.getByLabelText("Total passenger seats"), { target: { value: "4" } });
     fireEvent.click(screen.getByRole("button", { name: "Save car" }));
     expect(await screen.findByRole("alert")).toHaveProperty("textContent", "We could not save this car. Review its details and try again.");
     expect(screen.getByLabelText("Color (optional)")).toHaveProperty("value", "Blue");
-    view.rerender(<I18nProvider locale="mk" messages={mk}><OfferWorkspace {...props} cars={[]} /></I18nProvider>);
+    view.rerender(
+      <I18nProvider locale="mk" messages={mk}>
+        <OfferWorkspace {...props} cars={[]} />
+      </I18nProvider>,
+    );
     expect(screen.getByRole("alert")).toHaveProperty("textContent", mk["form.carSaveFailed"]);
     expect(screen.getByLabelText(mk["form.color"])).toHaveProperty("value", "Blue");
   });
 
   it("makes an inline saved car available to sibling drafts and preserves its selection on recovery", async () => {
-    vi.stubGlobal("fetch", vi.fn(async () => Response.json({ trips: [
-      { draft: props.initialDraft, mentioned: [], dateLocal: null, timeLocal: null },
-      { draft: props.initialDraft, mentioned: [], dateLocal: null, timeLocal: null },
-    ] })));
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        Response.json({
+          trips: [
+            { draft: props.initialDraft, mentioned: [], dateLocal: null, timeLocal: null },
+            { draft: props.initialDraft, mentioned: [], dateLocal: null, timeLocal: null },
+          ],
+        }),
+      ),
+    );
     mocks.saveCar.mockResolvedValue({ ok: true, car });
     const view = render(<OfferWorkspace {...props} cars={[]} />);
     fireEvent.change(screen.getByLabelText("Describe your rides"), { target: { value: "Two trips" } });

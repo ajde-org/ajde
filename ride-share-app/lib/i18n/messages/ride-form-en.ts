@@ -100,5 +100,5 @@ export const rideFormEn = {
   "validation.consumption": "Enter consumption between 0.5 and 30 L/100 km.",
   "validation.plate": "Use the final 3 letters or numbers from the plate.",
   "validation.notes": "Keep notes within 2,000 characters.",
-  "validation.generic": "Review this field and try again."
+  "validation.generic": "Review this field and try again.",
 } as const;

@@ -6,8 +6,16 @@ import { RideCheckSummary } from "./ride-check-summary";
 import type { CheckTraceEntry } from "@/lib/ai/ride-check-contract";
 
 afterEach(cleanup);
-const entry: CheckTraceEntry = { callId: "similar-1", tool: "find_similar_rides", args: { originCityId: 1, destinationCityId: 2, departureAt: "2026-09-22T14:00:00Z" }, result: { rides: [{ id: "20000000-0000-4000-8000-000000000001", departureAt: "2026-09-22T14:00:00Z", pricePerSeatMkd: 150, seatsAvailable: 2 }] } };
-const cities = [{ id: 1, name_en: "Skopje" }, { id: 2, name_en: "Veles" }];
+const entry: CheckTraceEntry = {
+  callId: "similar-1",
+  tool: "find_similar_rides",
+  args: { originCityId: 1, destinationCityId: 2, departureAt: "2026-09-22T14:00:00Z" },
+  result: { rides: [{ id: "20000000-0000-4000-8000-000000000001", departureAt: "2026-09-22T14:00:00Z", pricePerSeatMkd: 150, seatsAvailable: 2 }] },
+};
+const cities = [
+  { id: 1, name_en: "Skopje" },
+  { id: 2, name_en: "Veles" },
+];
 
 it("shows possible duplicate links with Skopje departure, per-seat price, and available seats", () => {
   render(<RideCheckSummary check={{ status: "checked", trace: [entry] }} cities={cities} />);

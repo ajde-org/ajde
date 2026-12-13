@@ -2,12 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { needsManualReview } from "@/lib/rides/ride-filters";
 
-import {
-  parseSearchQuery,
-  SearchParserError,
-  type SearchLocationCandidate,
-  type SearchModelOutput,
-} from "./parse-search-query";
+import { parseSearchQuery, SearchParserError, type SearchLocationCandidate, type SearchModelOutput } from "./parse-search-query";
 
 const candidates: SearchLocationCandidate[] = [
   { kind: "city", id: 1, cityId: null, nameMk: "Скопје", nameEn: "Skopje", aliases: ["skopje", "shkup"] },
@@ -93,9 +88,8 @@ describe("natural-language search parsing", () => {
     const result = await parseSearchQuery("from Mavrovk to Bitla", {
       candidates,
       modelRunner: async () => ({ ...baseOutput, originText: "Mavrovk", destinationText: "Bitla" }),
-      locationFallback: async (raw) => raw === "Mavrovk"
-        ? { kind: "pickup_point", candidateId: 11, confidence: originConfidence }
-        : { kind: "city", candidateId: 3, confidence: destinationConfidence },
+      locationFallback: async raw =>
+        raw === "Mavrovk" ? { kind: "pickup_point", candidateId: 11, confidence: originConfidence } : { kind: "city", candidateId: 3, confidence: destinationConfidence },
     });
 
     expect(result).toMatchObject({ originId: 1, destinationId: 3, confidence: 0.3, warnings: [] });
@@ -108,7 +102,7 @@ describe("natural-language search parsing", () => {
       modelRunner: async () => ({ ...baseOutput, destinationText: "Atlantis" }),
     });
     expect(result.destinationId).toBeNull();
-    expect(result.warnings.some((warning) => warning.field === "destination")).toBe(true);
+    expect(result.warnings.some(warning => warning.field === "destination")).toBe(true);
   });
 
   it("rejects fabricated IDs returned by the location fallback", async () => {
@@ -145,51 +139,62 @@ describe("natural-language search parsing", () => {
 });
 
 describe("independent search dates and times", () => {
-  const parse = (fields: Partial<SearchModelOutput>) => parseSearchQuery("search", {
-    candidates, modelRunner: async () => ({ ...baseOutput, ...fields }),
-  });
+  const parse = (fields: Partial<SearchModelOutput>) =>
+    parseSearchQuery("search", {
+      candidates,
+      modelRunner: async () => ({ ...baseOutput, ...fields }),
+    });
 
   it("keeps a time without inventing or requiring a date", async () => {
     expect(await parse({ dateLocal: null })).toMatchObject({
-      departureAfter: null, departureBefore: null, timeAfter: "16:00", timeBefore: null, warnings: [],
+      departureAfter: null,
+      departureBefore: null,
+      timeAfter: "16:00",
+      timeBefore: null,
+      warnings: [],
     });
   });
 
   it("keeps a recurring around-time separate from a relative range", async () => {
     const result = await parse({ dateLocal: "2026-09-22", dateEndLocal: "2026-09-24", timeMode: "around", startTime: "17:00" });
-    expect(result).toMatchObject({ dateFrom: "2026-09-22", dateTo: "2026-09-24",
-      departureAfter: "2026-09-21T22:00:00.000Z", departureBefore: "2026-09-24T22:00:00.000Z",
-      timeAfter: "16:00", timeBefore: "18:00", warnings: [] });
+    expect(result).toMatchObject({
+      dateFrom: "2026-09-22",
+      dateTo: "2026-09-24",
+      departureAfter: "2026-09-21T22:00:00.000Z",
+      departureBefore: "2026-09-24T22:00:00.000Z",
+      timeAfter: "16:00",
+      timeBefore: "18:00",
+      warnings: [],
+    });
   });
 
   it("handles an around-midnight window without attaching it to one date", async () => {
-    expect(await parse({ dateLocal: null, timeMode: "around", startTime: "00:30" }))
-      .toMatchObject({ timeAfter: "23:30", timeBefore: "01:30", departureAfter: null });
+    expect(await parse({ dateLocal: null, timeMode: "around", startTime: "00:30" })).toMatchObject({ timeAfter: "23:30", timeBefore: "01:30", departureAfter: null });
   });
 
   it("uses calendar boundaries across daylight-saving changes", async () => {
     expect(await parse({ dateLocal: "2026-10-24", dateEndLocal: "2026-10-26" })).toMatchObject({
-      departureAfter: "2026-10-23T22:00:00.000Z", departureBefore: "2026-10-26T23:00:00.000Z", timeAfter: "16:00",
+      departureAfter: "2026-10-23T22:00:00.000Z",
+      departureBefore: "2026-10-26T23:00:00.000Z",
+      timeAfter: "16:00",
     });
   });
 
   it("supports before-only and overnight times", async () => {
-    expect(await parse({ dateLocal: null, timeMode: "before", startTime: null, endTime: "09:00" }))
-      .toMatchObject({ timeAfter: null, timeBefore: "09:00" });
-    expect(await parse({ timeMode: "between", startTime: "22:00", endTime: "02:00" }))
-      .toMatchObject({ timeAfter: "22:00", timeBefore: "02:00" });
+    expect(await parse({ dateLocal: null, timeMode: "before", startTime: null, endTime: "09:00" })).toMatchObject({ timeAfter: null, timeBefore: "09:00" });
+    expect(await parse({ timeMode: "between", startTime: "22:00", endTime: "02:00" })).toMatchObject({ timeAfter: "22:00", timeBefore: "02:00" });
   });
 
   it("rejects reversed dates, invalid dates, and empty time windows", async () => {
-    for (const fields of [
-      { dateEndLocal: "2026-09-24" }, { dateLocal: "2026-02-30" },
-      { timeMode: "between" as const, startTime: "16:00", endTime: "16:00" },
-    ]) await expect(parse(fields)).rejects.toMatchObject({ code: "invalid_output" });
+    for (const fields of [{ dateEndLocal: "2026-09-24" }, { dateLocal: "2026-02-30" }, { timeMode: "between" as const, startTime: "16:00", endTime: "16:00" }])
+      await expect(parse(fields)).rejects.toMatchObject({ code: "invalid_output" });
   });
 
   it("warns about incomplete times while keeping the date range", async () => {
     expect(await parse({ startTime: null })).toMatchObject({
-      dateFrom: "2026-09-25", timeAfter: null, timeBefore: null,
+      dateFrom: "2026-09-25",
+      timeAfter: null,
+      timeBefore: null,
       warnings: [expect.objectContaining({ code: "needs_review" })],
     });
   });

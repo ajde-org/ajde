@@ -24,20 +24,37 @@ it("keeps the explanations sign-in response and does not read the body", async (
 
 it("accepts an empty batch for an approved student with a complete profile", async () => {
   vi.stubEnv("STUDENT_EMAIL_DOMAINS", "students.example");
-  const from = vi.fn(() => ({ select: () => ({ eq: () => ({ maybeSingle: async () => ({
-    data: { full_name: "Student", photo_url: "/photo", university: "University" }, error: null,
-  }) }) }) }));
+  const from = vi.fn(() => ({
+    select: () => ({
+      eq: () => ({
+        maybeSingle: async () => ({
+          data: { full_name: "Student", photo_url: "/photo", university: "University" },
+          error: null,
+        }),
+      }),
+    }),
+  }));
   vi.mocked(createClient).mockResolvedValue({
     auth: { getUser: async () => ({ data: { user: { id: "student", email: "student@students.example" } } }) },
     from,
   } as unknown as Awaited<ReturnType<typeof createClient>>);
-  const response = await POST(new Request("http://localhost/api/explain", {
-    method: "POST",
-    body: JSON.stringify({ rideIds: [], context: {
-      originId: null, destinationId: null, departureAfter: null, departureBefore: null,
-      requestedSeats: null, confidence: 1, warnings: [],
-    } }),
-  }));
+  const response = await POST(
+    new Request("http://localhost/api/explain", {
+      method: "POST",
+      body: JSON.stringify({
+        rideIds: [],
+        context: {
+          originId: null,
+          destinationId: null,
+          departureAfter: null,
+          departureBefore: null,
+          requestedSeats: null,
+          confidence: 1,
+          warnings: [],
+        },
+      }),
+    }),
+  );
   expect(response.status).toBe(200);
   expect(await response.json()).toEqual({ explanations: [] });
   expect(from.mock.calls).toEqual([["profiles"]]);

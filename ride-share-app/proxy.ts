@@ -1,9 +1,9 @@
-import { phoneSchema } from '@/lib/profiles/contact'
-import { createServerClient } from '@supabase/ssr'
-import { NextResponse, type NextRequest } from 'next/server'
+import { phoneSchema } from "@/lib/profiles/contact";
+import { createServerClient } from "@supabase/ssr";
+import { NextResponse, type NextRequest } from "next/server";
 
-import { isAllowedStudentEmail } from '@/lib/auth/email-domain'
-import type { Database } from '@/lib/supabase/database.types'
+import { isAllowedStudentEmail } from "@/lib/auth/email-domain";
+import type { Database } from "@/lib/supabase/database.types";
 
 /**
  * Refreshes the Supabase auth session on every request and writes the rotated
@@ -14,98 +14,87 @@ import type { Database } from '@/lib/supabase/database.types'
  * code, so it does not share modules with the rest of the app.
  */
 export async function proxy(request: NextRequest) {
-  let response = NextResponse.next({ request })
+  let response = NextResponse.next({ request });
 
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL
-  const key =
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
-    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
 
   // Not configured yet — let the request through rather than 500 every route.
-  if (!url || !key) return response
+  if (!url || !key) return response;
 
   const supabase = createServerClient<Database>(url, key, {
     cookies: {
       getAll() {
-        return request.cookies.getAll()
+        return request.cookies.getAll();
       },
       setAll(cookiesToSet) {
         for (const { name, value } of cookiesToSet) {
-          request.cookies.set(name, value)
+          request.cookies.set(name, value);
         }
-        response = NextResponse.next({ request })
+        response = NextResponse.next({ request });
         for (const { name, value, options } of cookiesToSet) {
-          response.cookies.set(name, value, options)
+          response.cookies.set(name, value, options);
         }
       },
     },
-  })
+  });
 
   // Do not replace with getSession(): getUser verifies the JWT with Supabase.
-  const { data } = await supabase.auth.getUser()
-  const user = data.user
-  const pathname = request.nextUrl.pathname
+  const { data } = await supabase.auth.getUser();
+  const user = data.user;
+  const pathname = request.nextUrl.pathname;
   const needsAuth =
-    pathname === '/onboarding' ||
-    pathname === '/rides' ||
-    pathname.startsWith('/rides/') ||
-    pathname === '/dashboard' ||
-    pathname.startsWith('/dashboard/') ||
+    pathname === "/onboarding" ||
+    pathname === "/rides" ||
+    pathname.startsWith("/rides/") ||
+    pathname === "/dashboard" ||
+    pathname.startsWith("/dashboard/") ||
     // Profiles are visible to signed-in users only (no anonymous profile reads).
-    pathname.startsWith('/profile/')
+    pathname.startsWith("/profile/");
 
   if (needsAuth && !user) {
-    const loginUrl = new URL('/login', request.url)
-    loginUrl.searchParams.set('next', `${pathname}${request.nextUrl.search}`)
-    return redirectWithCookies(loginUrl, response)
+    const loginUrl = new URL("/login", request.url);
+    loginUrl.searchParams.set("next", `${pathname}${request.nextUrl.search}`);
+    return redirectWithCookies(loginUrl, response);
   }
 
   if (user && needsAuth) {
     if (!user.email || !isAllowedStudentEmail(user.email)) {
-      await supabase.auth.signOut()
-      return redirectWithCookies(
-        new URL('/login?status=invalid-domain', request.url),
-        response,
-      )
+      await supabase.auth.signOut();
+      return redirectWithCookies(new URL("/login?status=invalid-domain", request.url), response);
     }
 
     // Phone is a private contact column, readable only through profile_contacts().
     const [{ data: profile, error: profileError }, { data: contacts, error: contactsError }] = await Promise.all([
-      supabase
-        .from('profiles')
-        .select('full_name, photo_url, university')
-        .eq('id', user.id)
-        .maybeSingle(),
-      supabase.rpc('profile_contacts', { profile_ids: [user.id] }),
-    ])
+      supabase.from("profiles").select("full_name, photo_url, university").eq("id", user.id).maybeSingle(),
+      supabase.rpc("profile_contacts", { profile_ids: [user.id] }),
+    ]);
     if (profileError || contactsError) {
-      const unavailable = new NextResponse('We could not load this page. Please try again.', {
-        status: 503, headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' },
-      })
-      for (const cookie of response.cookies.getAll()) unavailable.cookies.set(cookie)
-      return unavailable
+      const unavailable = new NextResponse("We could not load this page. Please try again.", {
+        status: 503,
+        headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" },
+      });
+      for (const cookie of response.cookies.getAll()) unavailable.cookies.set(cookie);
+      return unavailable;
     }
-    const phone = contacts?.find(contact => contact.id === user.id)?.phone
+    const phone = contacts?.find(contact => contact.id === user.id)?.phone;
 
-    const profileComplete = Boolean(
-      profile?.full_name.trim() && profile.photo_url.trim() && profile.university.trim() && phoneSchema.safeParse(phone).success,
-    )
+    const profileComplete = Boolean(profile?.full_name.trim() && profile.photo_url.trim() && profile.university.trim() && phoneSchema.safeParse(phone).success);
 
-
-    if (pathname !== '/onboarding' && !profileComplete) {
-      return redirectWithCookies(new URL('/onboarding', request.url), response)
+    if (pathname !== "/onboarding" && !profileComplete) {
+      return redirectWithCookies(new URL("/onboarding", request.url), response);
     }
   }
 
-  return response
+  return response;
 }
 
 function redirectWithCookies(url: URL, source: NextResponse) {
-  const redirectResponse = NextResponse.redirect(url)
+  const redirectResponse = NextResponse.redirect(url);
   for (const cookie of source.cookies.getAll()) {
-    redirectResponse.cookies.set(cookie)
+    redirectResponse.cookies.set(cookie);
   }
-  return redirectResponse
+  return redirectResponse;
 }
 
 export const config = {
@@ -114,6 +103,6 @@ export const config = {
      * Everything except static assets and image files — otherwise the auth
      * round-trip runs on every CSS and image request.
      */
-    '/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)',
+    "/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
   ],
-}
+};

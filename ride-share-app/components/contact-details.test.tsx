@@ -6,7 +6,7 @@ afterEach(cleanup);
 it("makes a normalized phone callable and social profiles safe to open", () => {
   render(<ContactDetails phone="+389 70 123-456" socialUrl="https://x.com/student" />);
   expect(screen.getByText("+38970123456").getAttribute("href")).toBe("tel:+38970123456");
-  const social=screen.getByRole("link",{name:/Social profile/});
+  const social = screen.getByRole("link", { name: /Social profile/ });
   expect(social.getAttribute("href")).toBe("https://x.com/student");
   expect(social.getAttribute("rel")).toBe("noopener noreferrer");
 });

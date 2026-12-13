@@ -7,31 +7,48 @@ const db = vi.hoisted(() => ({
   failRead: false,
 }));
 vi.mock("server-only", () => ({}));
-vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({
-  rpc: () => db.summary,
-  from: (table: string) => {
-    db.queries.push(table);
-    const filters: Array<(row: Record<string, unknown>) => boolean> = [];
-    const query = {
-      select: () => query,
-      eq: (key: string, value: unknown) => { filters.push((row) => row[key] === value); return query; },
-      in: (key: string, values: unknown[]) => { filters.push((row) => values.includes(row[key])); return query; },
-      then: (resolve: (result: unknown) => unknown) => Promise.resolve({ data: db.ratings.filter((row) => filters.every((matches) => matches(row))), error: db.failRead ? { message: "unavailable" } : null }).then(resolve),
-    };
-    return query;
-  },
-}) }));
+vi.mock("@/lib/supabase/server", () => ({
+  createClient: async () => ({
+    rpc: () => db.summary,
+    from: (table: string) => {
+      db.queries.push(table);
+      const filters: Array<(row: Record<string, unknown>) => boolean> = [];
+      const query = {
+        select: () => query,
+        eq: (key: string, value: unknown) => {
+          filters.push(row => row[key] === value);
+          return query;
+        },
+        in: (key: string, values: unknown[]) => {
+          filters.push(row => values.includes(row[key]));
+          return query;
+        },
+        then: (resolve: (result: unknown) => unknown) =>
+          Promise.resolve({ data: db.ratings.filter(row => filters.every(matches => matches(row))), error: db.failRead ? { message: "unavailable" } : null }).then(resolve),
+      };
+      return query;
+    },
+  }),
+}));
 
 import { getProfileRatingSummary, getRatingControls } from "./queries";
 const profileId = "20000000-0000-4000-8000-000000000001";
-beforeEach(() => { db.summary = { data: [{ average: null, count: 0 }], error: null }; db.ratings = []; db.queries = []; db.failRead = false; });
+beforeEach(() => {
+  db.summary = { data: [{ average: null, count: 0 }], error: null };
+  db.ratings = [];
+  db.queries = [];
+  db.failRead = false;
+});
 
 describe("profile summary", () => {
   it("returns the honest empty state", async () => {
     expect(await getProfileRatingSummary(profileId)).toEqual({ average: null, count: 0 });
     expect(db.queries).toEqual([]);
   });
-  it.each([{ average: 4, count: 1 }, { average: 3.25, count: 4 }])("returns a valid summary %j without fetching raw rows", async (summary) => {
+  it.each([
+    { average: 4, count: 1 },
+    { average: 3.25, count: 4 },
+  ])("returns a valid summary %j without fetching raw rows", async summary => {
     db.summary.data = [summary];
     expect(await getProfileRatingSummary(profileId)).toEqual(summary);
     expect(db.queries).toEqual([]);
@@ -40,7 +57,12 @@ describe("profile summary", () => {
     db.summary.data = [Object.assign({ average: 4, count: 1 }, { note: "private", rater_id: "hidden", ride_id: "hidden" })];
     expect(await getProfileRatingSummary(profileId)).toEqual({ average: 4, count: 1 });
   });
-  it.each([{ average: 5, count: 0 }, { average: null, count: 2 }, { average: 6, count: 1 }, { average: 4, count: -1 }])("rejects malformed aggregate %j", async (summary) => {
+  it.each([
+    { average: 5, count: 0 },
+    { average: null, count: 2 },
+    { average: 6, count: 1 },
+    { average: 4, count: -1 },
+  ])("rejects malformed aggregate %j", async summary => {
     db.summary.data = [summary];
     expect(await getProfileRatingSummary(profileId)).toBeNull();
   });
@@ -78,7 +100,18 @@ describe("dashboard rating controls", () => {
     expect((await getRatingControls("unrelated", [ride], bookings)).size).toBe(0);
   });
   it("hides non-completed and unclaimed rides and cancelled bookings", async () => {
-    expect((await getRatingControls("passenger", [{ ...ride, status: "published" }, { ...ride, driver_id: null }], bookings)).size).toBe(0);
+    expect(
+      (
+        await getRatingControls(
+          "passenger",
+          [
+            { ...ride, status: "published" },
+            { ...ride, driver_id: null },
+          ],
+          bookings,
+        )
+      ).size,
+    ).toBe(0);
     expect(db.queries).toHaveLength(0);
     expect((await getRatingControls("passenger", [ride], [{ ...bookings[0], status: "cancelled" }])).size).toBe(0);
   });
@@ -88,7 +121,7 @@ describe("dashboard rating controls", () => {
   });
   it("batches large dashboards instead of querying each participant", async () => {
     const rides = Array.from({ length: 101 }, (_, index) => ({ ...ride, id: `ride-${index}` }));
-    const accepted = rides.flatMap((entry) => Array.from({ length: 8 }, (_, index) => ({ ride_id: entry.id, passenger_id: `passenger-${index}`, status: "accepted" as const })));
+    const accepted = rides.flatMap(entry => Array.from({ length: 8 }, (_, index) => ({ ride_id: entry.id, passenger_id: `passenger-${index}`, status: "accepted" as const })));
     const controls = await getRatingControls("driver", rides, accepted);
     expect(controls.size).toBe(101);
     expect(controls.get("ride-100")?.size).toBe(8);

@@ -22,26 +22,14 @@ function timeZoneOffset(instant: Date, timeZone: string) {
   const parts = Object.fromEntries(
     formatter(timeZone)
       .formatToParts(instant)
-      .filter((part) => part.type !== "literal")
-      .map((part) => [part.type, Number(part.value)]),
+      .filter(part => part.type !== "literal")
+      .map(part => [part.type, Number(part.value)]),
   );
-  const representedAsUtc = Date.UTC(
-    parts.year,
-    parts.month - 1,
-    parts.day,
-    parts.hour,
-    parts.minute,
-    parts.second,
-  );
+  const representedAsUtc = Date.UTC(parts.year, parts.month - 1, parts.day, parts.hour, parts.minute, parts.second);
   return representedAsUtc - Math.floor(instant.getTime() / 1_000) * 1_000;
 }
 
-export function zonedDateTimeToUtc(
-  date: string,
-  hour: number,
-  minute: number,
-  timeZone: string,
-) {
+export function zonedDateTimeToUtc(date: string, hour: number, minute: number, timeZone: string) {
   const [year, month, day] = date.split("-").map(Number);
   const desiredAsUtc = Date.UTC(year, month - 1, day, hour, minute);
   let candidate = desiredAsUtc;
@@ -55,11 +43,7 @@ export function zonedDateTimeToUtc(
 export function localDayUtcBounds(date: string, timeZone: string) {
   const [year, month, day] = date.split("-").map(Number);
   const following = new Date(Date.UTC(year, month - 1, day + 1));
-  const nextDate = [
-    following.getUTCFullYear(),
-    String(following.getUTCMonth() + 1).padStart(2, "0"),
-    String(following.getUTCDate()).padStart(2, "0"),
-  ].join("-");
+  const nextDate = [following.getUTCFullYear(), String(following.getUTCMonth() + 1).padStart(2, "0"), String(following.getUTCDate()).padStart(2, "0")].join("-");
 
   return {
     start: zonedDateTimeToUtc(date, 0, 0, timeZone),

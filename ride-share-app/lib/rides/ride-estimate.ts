@@ -46,10 +46,7 @@ export function calculateRideEstimate(input: RideEstimateInput) {
   };
 }
 
-export function resolvePricePerSeat(
-  userPriceMkd: number | null,
-  suggestedPriceMkd: number,
-) {
+export function resolvePricePerSeat(userPriceMkd: number | null, suggestedPriceMkd: number) {
   if (userPriceMkd !== null) {
     if (!Number.isFinite(userPriceMkd) || userPriceMkd < 0) {
       throw new RangeError("User price must be a nonnegative finite number");

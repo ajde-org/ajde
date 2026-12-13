@@ -70,5 +70,5 @@ export const detailEn = {
   "booking.sameGender": "This driver accepts requests only from students of the same gender.",
   "booking.duplicate": "You already have an active request for this ride.",
   "booking.failed": "Your request could not be sent. Please try again.",
-  "booking.sent": "Seat request sent to the driver."
+  "booking.sent": "Seat request sent to the driver.",
 } as const;

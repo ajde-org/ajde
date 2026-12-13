@@ -10,15 +10,24 @@ import { translateRideNotes } from "./translate-notes-action";
 const rideId = "94000000-0000-4000-8000-000000000001";
 function database(status: string, bookingStatus: string | null = null) {
   mocks.from.mockImplementation((table: string) => {
-    const query = { select: () => query, eq: () => query, in: () => query,
-      maybeSingle: async () => ({ data: table === "rides" ? { status, notes: "Stored source", driver_id: "driver" } : bookingStatus ? { status: bookingStatus } : null, error: null }) };
+    const query = {
+      select: () => query,
+      eq: () => query,
+      in: () => query,
+      maybeSingle: async () => ({ data: table === "rides" ? { status, notes: "Stored source", driver_id: "driver" } : bookingStatus ? { status: bookingStatus } : null, error: null }),
+    };
     return query;
   });
 }
-beforeEach(() => { vi.resetAllMocks(); vi.stubEnv("OPENAI_API_KEY", "test-only");
+beforeEach(() => {
+  vi.resetAllMocks();
+  vi.stubEnv("OPENAI_API_KEY", "test-only");
   mocks.permit.mockResolvedValue({ data: { admitted: true, operationId: rideId, admittedAt: new Date().toISOString(), deadlineAt: new Date(Date.now() + 120_000).toISOString() }, error: null });
   mocks.release.mockResolvedValue({ data: true, error: null });
-  mocks.user.mockResolvedValue({ id: "passenger", email: "test@students.finki.ukim.mk" }); mocks.translate.mockResolvedValue("Превод"); database("published"); });
+  mocks.user.mockResolvedValue({ id: "passenger", email: "test@students.finki.ukim.mk" });
+  mocks.translate.mockResolvedValue("Превод");
+  database("published");
+});
 afterEach(() => vi.unstubAllEnvs());
 it("validates IDs and locales before authenticating or calling the model", async () => {
   expect(await translateRideNotes({ rideId: "bad", locale: "mk" })).toEqual({ ok: false });
@@ -49,10 +58,14 @@ it("allows accepted passengers on completed rides and hides provider errors", as
 it("returns retry timing without calling translation when limited", async () => {
   mocks.permit.mockResolvedValue({ data: { admitted: false, reason: "allowance_limit", retryAfterSeconds: 31, retryAt: "2026-11-15T12:00:31Z" }, error: null });
   expect(await translateRideNotes({ rideId, locale: "mk" })).toMatchObject({ ok: false, code: "rate_limit", retryAfterSeconds: 31 });
-  expect(mocks.translate).not.toHaveBeenCalled(); expect(mocks.release).not.toHaveBeenCalled();
+  expect(mocks.translate).not.toHaveBeenCalled();
+  expect(mocks.release).not.toHaveBeenCalled();
 });
 it("discards generated notes when ride access is lost during the model call", async () => {
-  mocks.translate.mockImplementation(async () => { database("draft"); return "Private translation"; });
+  mocks.translate.mockImplementation(async () => {
+    database("draft");
+    return "Private translation";
+  });
   expect(await translateRideNotes({ rideId, locale: "en" })).toEqual({ ok: false });
   expect(mocks.release).not.toHaveBeenCalled();
 });

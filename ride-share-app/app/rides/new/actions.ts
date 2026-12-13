@@ -11,7 +11,6 @@ import { getProfileCompletion } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
 import { issueMessageKeys, validateRideSubmission } from "@/lib/rides/ride-form";
 
-
 export type CreateRideFormState = {
   status: "idle" | "error" | "success";
   message: string;
@@ -24,18 +23,9 @@ const NEW_CAR_VALIDATION_ID = "00000000-0000-4000-8000-000000000000";
 
 const savedCarColumns = "id, make, model, fuel_type, consumption_l_100km, color, plate_last3, seats_total";
 
-async function resolveCar(
-  supabase: Awaited<ReturnType<typeof createClient>>,
-  userId: string,
-  selection: CarSelection,
-) {
+async function resolveCar(supabase: Awaited<ReturnType<typeof createClient>>, userId: string, selection: CarSelection) {
   if (selection.mode === "existing") {
-    const { data, error } = await supabase
-      .from("cars")
-      .select(savedCarColumns)
-      .eq("id", selection.carId)
-      .eq("owner_id", userId)
-      .maybeSingle();
+    const { data, error } = await supabase.from("cars").select(savedCarColumns).eq("id", selection.carId).eq("owner_id", userId).maybeSingle();
 
     return {
       carId: data?.id ?? null,
@@ -49,11 +39,7 @@ async function resolveCar(
   let car: TablesInsert<"cars">;
 
   if (selection.mode === "catalog") {
-    const { data: model, error } = await supabase
-      .from("car_models")
-      .select("id, make, model, fuel_type")
-      .eq("id", selection.carModelId)
-      .maybeSingle();
+    const { data: model, error } = await supabase.from("car_models").select("id, make, model, fuel_type").eq("id", selection.carModelId).maybeSingle();
 
     if (error || !model) {
       return { carId: null, seatsTotal: null, created: false, error };
@@ -96,7 +82,9 @@ async function resolveCar(
 
 export async function saveCar(formData: FormData) {
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
   if (!user) {
     return { ok: false as const, message: "form.sessionExpired" };
   }
@@ -113,10 +101,7 @@ export async function saveCar(formData: FormData) {
   return { ok: true as const, car: result.car };
 }
 
-export async function createRide(
-  _previousState: CreateRideFormState,
-  formData: FormData,
-): Promise<CreateRideFormState> {
+export async function createRide(_previousState: CreateRideFormState, formData: FormData): Promise<CreateRideFormState> {
   const supabase = await createClient();
   const {
     data: { user },
@@ -149,11 +134,7 @@ export async function createRide(
   }
 
   const carSelection = readCarSelection(formData);
-  const validationCarId = carSelection.success
-    ? carSelection.data.mode === "existing"
-      ? carSelection.data.carId
-      : NEW_CAR_VALIDATION_ID
-    : undefined;
+  const validationCarId = carSelection.success ? (carSelection.data.mode === "existing" ? carSelection.data.carId : NEW_CAR_VALIDATION_ID) : undefined;
   const validation = validateRideSubmission(formData, new Date(), validationCarId);
   const issues = [
     ...(validation.draft.success ? [] : validation.draft.error.issues),
@@ -183,17 +164,17 @@ export async function createRide(
     p_publish: validation.metadata.data.intent === "publish",
   });
   if (result.error) {
-    return { status: "error", fieldErrors: {}, message:
-      result.error.code === "42501" ? "form.unavailableOwner"
-      : result.error.code === "23514" ? "form.reviewDeparture"
-      : result.error.code === "23503" ? "form.selectionGone"
-      : "form.saveFailed" };
+    return {
+      status: "error",
+      fieldErrors: {},
+      message:
+        result.error.code === "42501" ? "form.unavailableOwner" : result.error.code === "23514" ? "form.reviewDeparture" : result.error.code === "23503" ? "form.selectionGone" : "form.saveFailed",
+    };
   }
   const saved = z.object({ rideId: z.uuid(), carId: z.uuid(), status: z.enum(["draft", "published", "full", "completed", "cancelled"]) }).safeParse(result.data);
   if (!saved.success) return { status: "error", fieldErrors: {}, message: "form.unconfirmed" };
   revalidatePath("/rides");
   revalidatePath("/dashboard/driver");
   revalidatePath("/dashboard/trips");
-  return { status: "success", fieldErrors: {}, rideId: saved.data.rideId, carId: saved.data.carId,
-    message: saved.data.status === "draft" ? "form.draftSaved" : "form.published" };
+  return { status: "success", fieldErrors: {}, rideId: saved.data.rideId, carId: saved.data.carId, message: saved.data.status === "draft" ? "form.draftSaved" : "form.published" };
 }

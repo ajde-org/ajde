@@ -4,7 +4,9 @@ import { createClient } from "@/lib/supabase/server";
 
 export async function studentApiContext(action: string, profileErrorStatus: 500 | 503 = 500) {
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
   if (!user) return Response.json({ error: `Sign in before ${action}.` }, { status: 401 });
   if (!user.email || !isAllowedStudentEmail(user.email)) {
     return Response.json({ error: "Use an approved student account." }, { status: 403 });

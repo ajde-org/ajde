@@ -9,7 +9,10 @@ import { I18nProvider } from "@/lib/i18n/provider";
 import { mkdirSync, writeFileSync } from "node:fs";
 const publish = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/rides/publish-draft", () => ({ publishDraft: publish }));
-afterEach(() => { cleanup(); vi.resetAllMocks(); });
+afterEach(() => {
+  cleanup();
+  vi.resetAllMocks();
+});
 it.each(["en", "mk"] as const)("publishes on click with localized feedback in %s", async locale => {
   const messages = locale === "mk" ? mk : en;
   publish.mockResolvedValue({ success: true, message: "form.published" });
@@ -21,8 +24,19 @@ it.each(["en", "mk"] as const)("publishes on click with localized feedback in %s
   expect(screen.getByRole("button")).toHaveProperty("disabled", true);
   if (process.env.I18N_FIXTURE_DIR) {
     mkdirSync(process.env.I18N_FIXTURE_DIR, { recursive: true });
-    writeFileSync(`${process.env.I18N_FIXTURE_DIR}/publish-${locale}.html`, renderToStaticMarkup(
-      <I18nProvider locale={locale} messages={messages}><main className="mx-auto max-w-2xl p-6"><section className="journey-card"><h2>{messages["status.draft"]}</h2><PublishDraftButton rideId="saved-ride" /></section></main></I18nProvider>));
+    writeFileSync(
+      `${process.env.I18N_FIXTURE_DIR}/publish-${locale}.html`,
+      renderToStaticMarkup(
+        <I18nProvider locale={locale} messages={messages}>
+          <main className="mx-auto max-w-2xl p-6">
+            <section className="journey-card">
+              <h2>{messages["status.draft"]}</h2>
+              <PublishDraftButton rideId="saved-ride" />
+            </section>
+          </main>
+        </I18nProvider>,
+      ),
+    );
   }
 });
 it("shows failure and allows retry", async () => {

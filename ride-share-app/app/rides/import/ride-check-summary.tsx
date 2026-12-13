@@ -22,12 +22,20 @@ function Evidence({ entry, cities }: { entry: CheckTraceEntry; cities: City[] })
 
 export function RideCheckSummary({ check, cities }: { check: RideCheckMetadata; cities: City[] }) {
   const { t } = useI18n();
-  return <section className="mt-4 rounded-xl bg-white p-4 text-sm text-slate-800" aria-label={t("check.label")}>
-    <h3 className="font-semibold">{t("check.title")}</h3>
-    {check.status === "unavailable" ? <p className="mt-2">{t("check.failed")}</p> : null}
-    {check.trace.length ? <ul className="mt-2 space-y-2 break-words">
-      {check.trace.map((entry, index) => <Evidence key={`${entry.callId}-${index}`} entry={entry} cities={cities} />)}
-    </ul> : <p className="mt-2">{t("check.empty")}</p>}
-    <p className="mt-2 text-xs text-slate-500">{t("check.caveat")}</p>
-  </section>;
+  return (
+    <section className="mt-4 rounded-xl bg-white p-4 text-sm text-slate-800" aria-label={t("check.label")}>
+      <h3 className="font-semibold">{t("check.title")}</h3>
+      {check.status === "unavailable" ? <p className="mt-2">{t("check.failed")}</p> : null}
+      {check.trace.length ? (
+        <ul className="mt-2 space-y-2 break-words">
+          {check.trace.map((entry, index) => (
+            <Evidence key={`${entry.callId}-${index}`} entry={entry} cities={cities} />
+          ))}
+        </ul>
+      ) : (
+        <p className="mt-2">{t("check.empty")}</p>
+      )}
+      <p className="mt-2 text-xs text-slate-500">{t("check.caveat")}</p>
+    </section>
+  );
 }

@@ -5,9 +5,15 @@ import { checkRideDraft, type CheckerModelRunner } from "./check-ride-draft";
 import { rideCheckMetadataSchema } from "./ride-check-contract";
 
 vi.mock("server-only", () => ({}));
-afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); });
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
+});
 
-const cities = [{ id: 1, nameEn: "Skopje", nameMk: "Скопје" }, { id: 2, nameEn: "Veles", nameMk: "Велес" }];
+const cities = [
+  { id: 1, nameEn: "Skopje", nameMk: "Скопје" },
+  { id: 2, nameEn: "Veles", nameMk: "Велес" },
+];
 function draft() {
   const parsed = stubParseRidePost("Offer a ride");
   parsed.classification = "offer";
@@ -23,7 +29,10 @@ const final = { output: [], output_parsed: { findings: [] } };
 
 describe("checkRideDraft", () => {
   it.each(["", "x".repeat(301), null, 503])("rejects mixed success/error evidence even when the error payload is malformed", async error => {
-    const runner = vi.fn<CheckerModelRunner>().mockResolvedValueOnce({ output: [call()] }).mockResolvedValueOnce(final);
+    const runner = vi
+      .fn<CheckerModelRunner>()
+      .mockResolvedValueOnce({ output: [call()] })
+      .mockResolvedValueOnce(final);
     const result = await checkRideDraft(draft(), { cities, tools: { road_distance: async () => ({ distanceKm: 52, error }) }, modelRunner: runner });
     expect(result.status).toBe("unavailable");
     expect(result.parsed.draft.distanceKm).toBeNull();
@@ -34,7 +43,12 @@ describe("checkRideDraft", () => {
     parsed.draft.notes = "private notes";
     parsed.draft.origin.rawText = "private original post";
     const runner = vi.fn<CheckerModelRunner>().mockResolvedValue(final);
-    await checkRideDraft(parsed, { cities: cities.map(city => ({ ...city, aliases: ["private alias"] })), tools: { road_distance: vi.fn() }, modelRunner: runner, now: new Date("2026-09-22T10:00:00Z") });
+    await checkRideDraft(parsed, {
+      cities: cities.map(city => ({ ...city, aliases: ["private alias"] })),
+      tools: { road_distance: vi.fn() },
+      modelRunner: runner,
+      now: new Date("2026-09-22T10:00:00Z"),
+    });
     const input = JSON.stringify(runner.mock.calls[0][0].input);
     expect(input).not.toContain("private");
     expect(input).toContain("Europe/Skopje");
@@ -44,21 +58,28 @@ describe("checkRideDraft", () => {
   it("executes the chosen route tool, returns matching output next round, and fills an editable estimate", async () => {
     const parsed = draft();
     const execute = vi.fn(async () => ({ distanceKm: 54.7 }));
-    const runner = vi.fn<CheckerModelRunner>().mockResolvedValueOnce({ output: [call()] }).mockResolvedValueOnce(final);
+    const runner = vi
+      .fn<CheckerModelRunner>()
+      .mockResolvedValueOnce({ output: [call()] })
+      .mockResolvedValueOnce(final);
     const result = await checkRideDraft(parsed, { cities, tools: { road_distance: execute }, modelRunner: runner });
     expect(result.status).toBe("checked");
     expect(execute).toHaveBeenCalledWith({ originCityId: 1, destinationCityId: 2 });
-    expect(runner.mock.calls[1][0].input).toEqual(expect.arrayContaining([
-      expect.objectContaining({ type: "function_call", call_id: "road-1" }),
-      { type: "function_call_output", call_id: "road-1", output: '{"distanceKm":54.7}' },
-    ]));
+    expect(runner.mock.calls[1][0].input).toEqual(
+      expect.arrayContaining([expect.objectContaining({ type: "function_call", call_id: "road-1" }), { type: "function_call_output", call_id: "road-1", output: '{"distanceKm":54.7}' }]),
+    );
     expect(result.parsed.draft.distanceKm).toBe(54.7);
-    expect(result.parsed.draft.warnings).toEqual(expect.arrayContaining([expect.objectContaining({ field: "distanceKm", code: "ambiguous", message: expect.stringMatching(/editable city-to-city/) })]));
+    expect(result.parsed.draft.warnings).toEqual(
+      expect.arrayContaining([expect.objectContaining({ field: "distanceKm", code: "ambiguous", message: expect.stringMatching(/editable city-to-city/) })]),
+    );
     expect(parsed.draft.distanceKm).toBeNull();
   });
 
   it("treats an explicit service error as unavailable even when the object also contains a distance", async () => {
-    const runner = vi.fn<CheckerModelRunner>().mockResolvedValueOnce({ output: [call()] }).mockResolvedValueOnce(final);
+    const runner = vi
+      .fn<CheckerModelRunner>()
+      .mockResolvedValueOnce({ output: [call()] })
+      .mockResolvedValueOnce(final);
     const result = await checkRideDraft(draft(), { cities, tools: { road_distance: async () => ({ distanceKm: 30, error: "Service failed" }) }, modelRunner: runner });
     expect(result.status).toBe("unavailable");
     expect(result.parsed.draft.distanceKm).toBeNull();
@@ -67,11 +88,14 @@ describe("checkRideDraft", () => {
 
   it("returns error outputs for unknown, malformed, noncanonical, and unrelated calls without executing them", async () => {
     const malformed = { ...call("bad-json"), arguments: "not JSON private data" };
-    const requests = [call("unknown", { secret: "private" }, "other"), malformed,
+    const requests = [
+      call("unknown", { secret: "private" }, "other"),
+      malformed,
       call("fraction", { originCityId: 1.1, destinationCityId: 2 }),
       call("extra", { originCityId: 1, destinationCityId: 2, notes: "private" }),
       call("noncanonical", { originCityId: 99, destinationCityId: 2 }),
-      call("reverse", { originCityId: 2, destinationCityId: 1 })];
+      call("reverse", { originCityId: 2, destinationCityId: 1 }),
+    ];
     const runner = vi.fn<CheckerModelRunner>().mockResolvedValueOnce({ output: requests }).mockResolvedValueOnce(final);
     const execute = vi.fn();
     const result = await checkRideDraft(draft(), { cities, tools: { road_distance: execute }, modelRunner: runner });
@@ -84,7 +108,10 @@ describe("checkRideDraft", () => {
   });
 
   it("executes at most six calls in a multi-call round and finalizes with tools disabled", async () => {
-    const runner = vi.fn<CheckerModelRunner>().mockResolvedValueOnce({ output: Array.from({ length: 8 }, (_, i) => call(`call-${i}`)) }).mockResolvedValueOnce(final);
+    const runner = vi
+      .fn<CheckerModelRunner>()
+      .mockResolvedValueOnce({ output: Array.from({ length: 8 }, (_, i) => call(`call-${i}`)) })
+      .mockResolvedValueOnce(final);
     const execute = vi.fn(async () => ({ distanceKm: 54.7 }));
     const result = await checkRideDraft(draft(), { cities, tools: { road_distance: execute }, modelRunner: runner });
     expect(execute).toHaveBeenCalledTimes(6);
@@ -116,7 +143,10 @@ describe("checkRideDraft", () => {
   });
 
   it.each([0, -10, Infinity, NaN, "54.7", null])("does not accept invalid distance evidence %s", async distanceKm => {
-    const runner = vi.fn<CheckerModelRunner>().mockResolvedValueOnce({ output: [call()] }).mockResolvedValueOnce(final);
+    const runner = vi
+      .fn<CheckerModelRunner>()
+      .mockResolvedValueOnce({ output: [call()] })
+      .mockResolvedValueOnce(final);
     const result = await checkRideDraft(draft(), { cities, tools: { road_distance: async () => ({ distanceKm }) }, modelRunner: runner });
     expect(result.status).toBe("unavailable");
     expect(result.parsed.draft.distanceKm).toBeNull();
@@ -129,7 +159,10 @@ describe("checkRideDraft", () => {
     parsed.draft.confidence = 0.72;
     parsed.draft.pricePerSeatMkd = 400;
     parsed.draft.warnings.push({ field: "departureAt", code: "missing", message: "Review departure" });
-    const runner = vi.fn<CheckerModelRunner>().mockResolvedValueOnce({ output: [call()] }).mockResolvedValueOnce(final);
+    const runner = vi
+      .fn<CheckerModelRunner>()
+      .mockResolvedValueOnce({ output: [call()] })
+      .mockResolvedValueOnce(final);
     const result = await checkRideDraft(parsed, { cities, tools: { road_distance: async () => ({ distanceKm: 54.7 }) }, modelRunner: runner });
     expect(result.parsed).toEqual(parsed);
     const metadata = rideCheckMetadataSchema.parse(JSON.parse(JSON.stringify(result)));
@@ -147,7 +180,10 @@ describe("checkRideDraft", () => {
       { field: "distanceKm", severity: "warn", message: "Your car has too many passengers and price is wrong", evidenceCallIds: ["road-1"] },
       { field: "distanceKm", severity: "info", message: "City route", evidenceCallIds: ["road-1"] },
     ];
-    const runner = vi.fn<CheckerModelRunner>().mockResolvedValueOnce({ output: [call(), call("failed", {}, "unknown")] }).mockResolvedValueOnce({ output: [], output_parsed: { findings } });
+    const runner = vi
+      .fn<CheckerModelRunner>()
+      .mockResolvedValueOnce({ output: [call(), call("failed", {}, "unknown")] })
+      .mockResolvedValueOnce({ output: [], output_parsed: { findings } });
     const parsed = draft();
     parsed.draft.distanceKm = 60;
     const result = await checkRideDraft(parsed, { cities, tools: { road_distance: async () => ({ distanceKm: 54.7 }) }, modelRunner: runner });
@@ -158,18 +194,35 @@ describe("checkRideDraft", () => {
     ]);
   });
 
-  it.each([null, {}, { findings: [{ field: "not-a-field" }] }, { findings: [{ field: null, severity: "warn", message: "x".repeat(301), evidenceCallIds: ["road-1"] }] }])("fails open on unusable final output", async output_parsed => {
-    const runner = vi.fn<CheckerModelRunner>().mockResolvedValueOnce({ output: [call()] }).mockResolvedValueOnce({ output: [], output_parsed });
-    const parsed = draft();
-    const result = await checkRideDraft(parsed, { cities, tools: { road_distance: async () => ({ distanceKm: 54.7 }) }, modelRunner: runner });
-    expect(result.status).toBe("unavailable");
-    expect(result.parsed.draft.distanceKm).toBeNull();
-    expect(result.parsed.draft.warnings).toHaveLength(parsed.draft.warnings.length + 1);
-  });
+  it.each([null, {}, { findings: [{ field: "not-a-field" }] }, { findings: [{ field: null, severity: "warn", message: "x".repeat(301), evidenceCallIds: ["road-1"] }] }])(
+    "fails open on unusable final output",
+    async output_parsed => {
+      const runner = vi
+        .fn<CheckerModelRunner>()
+        .mockResolvedValueOnce({ output: [call()] })
+        .mockResolvedValueOnce({ output: [], output_parsed });
+      const parsed = draft();
+      const result = await checkRideDraft(parsed, { cities, tools: { road_distance: async () => ({ distanceKm: 54.7 }) }, modelRunner: runner });
+      expect(result.status).toBe("unavailable");
+      expect(result.parsed.draft.distanceKm).toBeNull();
+      expect(result.parsed.draft.warnings).toHaveLength(parsed.draft.warnings.length + 1);
+    },
+  );
 
   it("retains service failure evidence and does not expose thrown error details", async () => {
-    const runner = vi.fn<CheckerModelRunner>().mockResolvedValueOnce({ output: [call()] }).mockResolvedValueOnce(final);
-    const result = await checkRideDraft(draft(), { cities, tools: { road_distance: async () => { throw new Error("secret credential"); } }, modelRunner: runner });
+    const runner = vi
+      .fn<CheckerModelRunner>()
+      .mockResolvedValueOnce({ output: [call()] })
+      .mockResolvedValueOnce(final);
+    const result = await checkRideDraft(draft(), {
+      cities,
+      tools: {
+        road_distance: async () => {
+          throw new Error("secret credential");
+        },
+      },
+      modelRunner: runner,
+    });
     expect(result.trace[0].result).toEqual({ error: "Road-distance service unavailable." });
     expect(JSON.stringify(result)).not.toContain("secret credential");
     expect(result.status).toBe("unavailable");
@@ -187,7 +240,13 @@ describe("checkRideDraft", () => {
     const result = await checkRideDraft(parsed, { cities, tools: { road_distance: vi.fn() } });
     expect(result.status).toBe("unavailable");
     expect(result.parsed.draft.distanceKm).toBeNull();
-    const repeated = await checkRideDraft(result.parsed, { cities, tools: { road_distance: vi.fn() }, modelRunner: async () => { throw new Error("request timed out"); } });
+    const repeated = await checkRideDraft(result.parsed, {
+      cities,
+      tools: { road_distance: vi.fn() },
+      modelRunner: async () => {
+        throw new Error("request timed out");
+      },
+    });
     expect(repeated.parsed.draft.warnings.filter(warning => warning.message === "Automatic plausibility check was unavailable.")).toHaveLength(1);
   });
 
@@ -209,22 +268,30 @@ describe("checkRideDraft", () => {
     vi.stubEnv("OPENAI_CHECK_MODEL", checkerModel);
     vi.stubEnv("OPENAI_MODEL", parserModel);
     const bodies: Record<string, unknown>[] = [];
-    vi.stubGlobal("fetch", vi.fn(async (_url: unknown, init: RequestInit) => {
-      const body = JSON.parse(String(init.body));
-      bodies.push(body);
-      const output = bodies.length === 1
-        ? [{ type: "reasoning", id: "reasoning-1", summary: [], encrypted_content: "opaque-test-state" }, call()]
-        : [{ type: "message", id: "message-1", role: "assistant", status: "completed", content: [{ type: "output_text", text: '{"findings":[]}', annotations: [] }] }];
-      return new Response(JSON.stringify({ id: `response-${bodies.length}`, object: "response", status: "completed", model: expectedModel, output }), { headers: { "content-type": "application/json" } });
-    }));
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (_url: unknown, init: RequestInit) => {
+        const body = JSON.parse(String(init.body));
+        bodies.push(body);
+        const output =
+          bodies.length === 1
+            ? [{ type: "reasoning", id: "reasoning-1", summary: [], encrypted_content: "opaque-test-state" }, call()]
+            : [{ type: "message", id: "message-1", role: "assistant", status: "completed", content: [{ type: "output_text", text: '{"findings":[]}', annotations: [] }] }];
+        return new Response(JSON.stringify({ id: `response-${bodies.length}`, object: "response", status: "completed", model: expectedModel, output }), {
+          headers: { "content-type": "application/json" },
+        });
+      }),
+    );
     const result = await checkRideDraft(draft(), { cities, tools: { road_distance: async () => ({ distanceKm: 54.7 }) } });
     expect(result.status).toBe("checked");
     expect(bodies).toHaveLength(2);
     expect(bodies[0]).toMatchObject({ model: expectedModel, store: false, tool_choice: "auto", include: ["reasoning.encrypted_content"] });
-    expect(bodies[1].input).toEqual(expect.arrayContaining([
-      { type: "reasoning", id: "reasoning-1", summary: [], encrypted_content: "opaque-test-state" },
-      expect.objectContaining({ type: "function_call_output", call_id: "road-1" }),
-    ]));
+    expect(bodies[1].input).toEqual(
+      expect.arrayContaining([
+        { type: "reasoning", id: "reasoning-1", summary: [], encrypted_content: "opaque-test-state" },
+        expect.objectContaining({ type: "function_call_output", call_id: "road-1" }),
+      ]),
+    );
     expect(bodies[1]).not.toHaveProperty("previous_response_id");
   });
 

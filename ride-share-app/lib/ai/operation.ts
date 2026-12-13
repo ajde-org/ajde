@@ -27,8 +27,7 @@ export function withAiAllowance(handler: (request: Request) => Promise<Response>
 }
 
 export class AiOperationError extends Error {
-  constructor(readonly failure: Exclude<AiAdmissionResult, { admitted: true }> |
-    { admitted: false; reason: "missing_key" | "disabled" | "timeout" | "invalid_request_id" }) {
+  constructor(readonly failure: Exclude<AiAdmissionResult, { admitted: true }> | { admitted: false; reason: "missing_key" | "disabled" | "timeout" | "invalid_request_id" }) {
     super(failure.reason);
   }
 }
@@ -49,12 +48,17 @@ export function aiRequestIdentity(request: Request) {
 /** Call only after request validation and authorization; one weighted debit covers all nested calls. */
 export async function runAiOperation<T>(options: AiOperationOptions, work: (context: AiOperationContext) => Promise<T>): Promise<T> {
   const started = Date.now();
-  try { return await startAiOperation(options, work); }
-  catch (error) {
+  try {
+    return await startAiOperation(options, work);
+  } catch (error) {
     if (error instanceof AiOperationError && error.failure.reason !== "timeout" && error.failure.reason !== "conflict") {
-      await recordAiEvent({ user_id: options.userId, feature: options.feature,
+      await recordAiEvent({
+        user_id: options.userId,
+        feature: options.feature,
         outcome: "retryAfterSeconds" in error.failure ? "denied" : error.failure.reason === "storage_unavailable" ? "storage_error" : error.failure.reason === "disabled" ? "disabled" : "failed",
-        reason: error.failure.reason, duration_ms: Date.now() - started });
+        reason: error.failure.reason,
+        duration_ms: Date.now() - started,
+      });
     }
     throw error;
   }
@@ -82,8 +86,16 @@ async function startAiOperation<T>(options: AiOperationOptions, work: (context: 
   const remaining = Date.parse(admission.deadlineAt) - Date.parse(admission.admittedAt) - (performance.now() - admissionStarted);
   const deadlineAt = Date.now() + remaining;
   const signal = options.signal ? AbortSignal.any([controller.signal, options.signal]) : controller.signal;
-  const context: AiOperationContext = { operationId: admission.operationId, userId: options.userId,
-    feature: options.feature, deadlineAt, expiresAtMonotonic: performance.now() + remaining, signal, calls: 0, closed: false };
+  const context: AiOperationContext = {
+    operationId: admission.operationId,
+    userId: options.userId,
+    feature: options.feature,
+    deadlineAt,
+    expiresAtMonotonic: performance.now() + remaining,
+    signal,
+    calls: 0,
+    closed: false,
+  };
   const timer = setTimeout(() => controller.abort(new Error("AI operation deadline exceeded")), Math.max(0, remaining));
   const started = Date.now();
   let outcome: "completed" | "failed" | "timeout" | "cancelled" = "failed";
@@ -102,8 +114,7 @@ async function startAiOperation<T>(options: AiOperationOptions, work: (context: 
     context.closed = true;
     controller.abort();
     clearTimeout(timer);
-    await recordAiEvent({ user_id: options.userId, feature: options.feature, operation_id: admission.operationId,
-      outcome, duration_ms: Date.now() - started });
+    await recordAiEvent({ user_id: options.userId, feature: options.feature, operation_id: admission.operationId, outcome, duration_ms: Date.now() - started });
   }
 }
 
@@ -111,8 +122,30 @@ export function aiOperationFailure(error: unknown): Response | null {
   if (!(error instanceof AiOperationError)) return null;
   const failure = error.failure;
   const limited = "retryAfterSeconds" in failure;
-  return Response.json({ error: failure.reason === "screenshot_expired" ? "The included draft attempt expired after one hour. Start a new draft using your AI allowance or enter the ride manually." : limited ? "AI is busy. Try again after the indicated time." : "AI is temporarily unavailable. Try again or continue manually.",
-    code: limited ? "rate_limit" : failure.reason, ...failure },
-  { status: limited ? 429 : failure.reason === "timeout" ? 504 : failure.reason === "screenshot_expired" ? 410 : failure.reason === "conflict" ? 409 : failure.reason === "invalid_request_id" ? 400 : 503,
-    headers: { "Cache-Control": "private, no-store", ...(limited ? { "Retry-After": String(failure.retryAfterSeconds) } : {}) } });
+  return Response.json(
+    {
+      error:
+        failure.reason === "screenshot_expired"
+          ? "The included draft attempt expired after one hour. Start a new draft using your AI allowance or enter the ride manually."
+          : limited
+            ? "AI is busy. Try again after the indicated time."
+            : "AI is temporarily unavailable. Try again or continue manually.",
+      code: limited ? "rate_limit" : failure.reason,
+      ...failure,
+    },
+    {
+      status: limited
+        ? 429
+        : failure.reason === "timeout"
+          ? 504
+          : failure.reason === "screenshot_expired"
+            ? 410
+            : failure.reason === "conflict"
+              ? 409
+              : failure.reason === "invalid_request_id"
+                ? 400
+                : 503,
+      headers: { "Cache-Control": "private, no-store", ...(limited ? { "Retry-After": String(failure.retryAfterSeconds) } : {}) },
+    },
+  );
 }

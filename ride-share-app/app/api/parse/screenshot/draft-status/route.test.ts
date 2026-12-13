@@ -4,11 +4,16 @@ vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({ rpc: mock
 import { GET } from "./route";
 const id = "95000000-0000-4000-8000-000000000021";
 beforeEach(() => {
-  vi.resetAllMocks(); mocks.user = { id: "owner" };
+  vi.resetAllMocks();
+  mocks.user = { id: "owner" };
   mocks.rpc.mockReturnValue({ abortSignal: mocks.result });
   mocks.result.mockResolvedValue({ data: { available: true, expired: false }, error: null });
 });
-it.each([{ available: true, expired: false }, { available: false, expired: false }, { available: false, expired: true }])("returns database-owned availability: %j", async status => {
+it.each([
+  { available: true, expired: false },
+  { available: false, expired: false },
+  { available: false, expired: true },
+])("returns database-owned availability: %j", async status => {
   mocks.result.mockResolvedValue({ data: status, error: null });
   const response = await GET(new Request(`http://localhost/api/parse/screenshot/draft-status?requestId=${id}`));
   expect(await response.json()).toEqual(status);

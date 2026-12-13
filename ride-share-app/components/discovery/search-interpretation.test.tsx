@@ -6,9 +6,19 @@ import type { SearchQueryResult } from "@/lib/ai/search-query-schema";
 import { mk } from "@/lib/i18n/messages/mk";
 
 afterEach(cleanup);
-const result: SearchQueryResult = { originId: null, destinationId: 8, departureAfter: null,
-  departureBefore: null, requestedSeats: null, confidence: 0.9, warnings: [],
-  dateFrom: null, dateTo: null, timeAfter: "16:00", timeBefore: "18:00" };
+const result: SearchQueryResult = {
+  originId: null,
+  destinationId: 8,
+  departureAfter: null,
+  departureBefore: null,
+  requestedSeats: null,
+  confidence: 0.9,
+  warnings: [],
+  dateFrom: null,
+  dateTo: null,
+  timeAfter: "16:00",
+  timeBefore: "18:00",
+};
 it("shows time-only searches without asking for a date", () => {
   render(<SearchInterpretation result={result} cityNames={new Map([[8, "Ohrid"]])} manualOverride={false} />);
   expect(screen.getByText(/Any upcoming date.*16:00–18:00 each day/)).toBeTruthy();
@@ -24,7 +34,14 @@ it("labels overnight windows and manual overrides", () => {
 });
 
 it("formats Macedonian dates and translates warnings from saved interpretations", () => {
-  render(<SearchInterpretation result={{ ...result, dateFrom: "2026-09-22", warnings: [{ field: "origin", code: "needs_review", message: "Old English generated warning" }] }} cityNames={new Map([[8, "Охрид"]])} manualOverride />, { locale: "mk" });
+  render(
+    <SearchInterpretation
+      result={{ ...result, dateFrom: "2026-09-22", warnings: [{ field: "origin", code: "needs_review", message: "Old English generated warning" }] }}
+      cityNames={new Map([[8, "Охрид"]])}
+      manualOverride
+    />,
+    { locale: "mk" },
+  );
   const date = "22.9.2026 г.";
   expect(screen.getByText(content => content.includes(`До Охрид · ${date} · 16:00–18:00 секој ден`))).toBeTruthy();
   expect(screen.getByText(mk["search.manual"])).toBeTruthy();

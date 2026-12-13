@@ -8,32 +8,46 @@ const db = vi.hoisted(() => ({
   readError: "",
   insertError: "",
 }));
-vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({
-  auth: { getUser: async () => ({ data: { user: db.userId ? { id: db.userId } : null }, error: null }) },
-  from: (table: string) => {
-    const filters: Array<(row: Record<string, unknown>) => boolean> = [];
-    let inserted: Record<string, unknown> | undefined;
-    const execute = () => {
-      if (inserted) {
-        if (db.insertError) return { data: null, error: { code: db.insertError } };
-        db.ratings.push(inserted);
-        return { data: [inserted], error: null };
-      }
-      if (db.readError === table) return { data: null, error: { code: "database_failure" } };
-      const rows = table === "rides" ? [db.ride] : table === "bookings" ? db.bookings : db.ratings;
-      return { data: rows.filter((row) => filters.every((matches) => matches(row))), error: null };
-    };
-    const query = {
-      select: () => query,
-      eq: (key: string, value: unknown) => { filters.push((row) => row[key] === value); return query; },
-      in: (key: string, values: unknown[]) => { filters.push((row) => values.includes(row[key])); return query; },
-      insert: (row: Record<string, unknown>) => { inserted = row; return query; },
-      maybeSingle: async () => { const result = execute(); return { ...result, data: result.data?.[0] ?? null }; },
-      then: (resolve: (result: ReturnType<typeof execute>) => unknown) => Promise.resolve(execute()).then(resolve),
-    };
-    return query;
-  },
-}) }));
+vi.mock("@/lib/supabase/server", () => ({
+  createClient: async () => ({
+    auth: { getUser: async () => ({ data: { user: db.userId ? { id: db.userId } : null }, error: null }) },
+    from: (table: string) => {
+      const filters: Array<(row: Record<string, unknown>) => boolean> = [];
+      let inserted: Record<string, unknown> | undefined;
+      const execute = () => {
+        if (inserted) {
+          if (db.insertError) return { data: null, error: { code: db.insertError } };
+          db.ratings.push(inserted);
+          return { data: [inserted], error: null };
+        }
+        if (db.readError === table) return { data: null, error: { code: "database_failure" } };
+        const rows = table === "rides" ? [db.ride] : table === "bookings" ? db.bookings : db.ratings;
+        return { data: rows.filter(row => filters.every(matches => matches(row))), error: null };
+      };
+      const query = {
+        select: () => query,
+        eq: (key: string, value: unknown) => {
+          filters.push(row => row[key] === value);
+          return query;
+        },
+        in: (key: string, values: unknown[]) => {
+          filters.push(row => values.includes(row[key]));
+          return query;
+        },
+        insert: (row: Record<string, unknown>) => {
+          inserted = row;
+          return query;
+        },
+        maybeSingle: async () => {
+          const result = execute();
+          return { ...result, data: result.data?.[0] ?? null };
+        },
+        then: (resolve: (result: ReturnType<typeof execute>) => unknown) => Promise.resolve(execute()).then(resolve),
+      };
+      return query;
+    },
+  }),
+}));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 
 import { revalidatePath } from "next/cache";
@@ -76,7 +90,7 @@ it("returns the same harmless result for retries and racing unique violations", 
   db.insertError = "23505";
   expect(await submitRating(null, form())).toMatchObject({ status: "already_rated" });
 });
-it.each(["rides", "bookings", "ratings"])("fails closed when reading %s fails", async (table) => {
+it.each(["rides", "bookings", "ratings"])("fails closed when reading %s fails", async table => {
   db.readError = table;
   expect(await submitRating(null, form())).toMatchObject({ status: "error" });
   expect(db.ratings).toHaveLength(0);

@@ -18,12 +18,28 @@ const makeClient = vi.hoisted(() => () => ({
     let max = Infinity;
     const query = {
       select: () => query,
-      eq: (key: string, expected: unknown) => { filters.push(row => row[key] === expected); return query; },
-      gt: (key: string, expected: string) => { filters.push(row => String(row[key]) > expected); return query; },
+      eq: (key: string, expected: unknown) => {
+        filters.push(row => row[key] === expected);
+        return query;
+      },
+      gt: (key: string, expected: string) => {
+        filters.push(row => String(row[key]) > expected);
+        return query;
+      },
       order: () => query,
-      limit: (count: number) => { max = count; return query; },
-      insert: (record: Record<string, unknown>) => { operation = "insert"; value = record; return query; },
-      delete: () => { operation = "delete"; return query; },
+      limit: (count: number) => {
+        max = count;
+        return query;
+      },
+      insert: (record: Record<string, unknown>) => {
+        operation = "insert";
+        value = record;
+        return query;
+      },
+      delete: () => {
+        operation = "delete";
+        return query;
+      },
       maybeSingle: async () => {
         const result = execute();
         return { ...result, data: result.data?.[0] ?? null };
@@ -62,10 +78,26 @@ beforeEach(() => {
   db.fail = false;
   db.rows = {
     bookings: [{ id: bookingId, passenger_id: "passenger", status: "accepted", ride_id: "ride", message: "private booking message" }],
-    rides: [{ id: "ride", status: "published", departure_at: "2026-09-22T12:00:00Z", driver_id: "driver", car_id: "car", origin_city_id: 1, dest_city_id: 2, origin_pickup_id: 1, dest_pickup_id: null, notes: "private note" }],
+    rides: [
+      {
+        id: "ride",
+        status: "published",
+        departure_at: "2026-09-22T12:00:00Z",
+        driver_id: "driver",
+        car_id: "car",
+        origin_city_id: 1,
+        dest_city_id: 2,
+        origin_pickup_id: 1,
+        dest_pickup_id: null,
+        notes: "private note",
+      },
+    ],
     profiles: [{ id: "driver", full_name: "Driver Student", photo_url: "https://example.com/photo.jpg", phone: "private phone", instagram: "private social" }],
     cars: [{ id: "car", make: "Toyota", model: "Yaris", color: "Blue", plate_last3: "123" }],
-    cities: [{ id: 1, name_en: "Skopje" }, { id: 2, name_en: "Bitola" }],
+    cities: [
+      { id: 1, name_en: "Skopje" },
+      { id: 2, name_en: "Bitola" },
+    ],
     pickup_points: [{ id: 1, name_en: "Main station" }],
     trip_shares: [],
   };
@@ -81,8 +113,11 @@ describe("trip sharing actions and public query", () => {
     await createTripShare(bookingId);
     db.user = null;
     expect(await getSharedItinerary(token, "mk")).toMatchObject({
-      origin: "Скопје", destination: "Битола", pickup: "Главна станица",
-      driver: { name: "Driver Student" }, car: { color: "Blue" },
+      origin: "Скопје",
+      destination: "Битола",
+      pickup: "Главна станица",
+      driver: { name: "Driver Student" },
+      car: { color: "Blue" },
     });
   });
   it("lets an accepted passenger create a share with a limited signed-out itinerary", async () => {
@@ -90,7 +125,10 @@ describe("trip sharing actions and public query", () => {
     expect(result).toEqual({ ok: true, share: { id: "33333333-3333-4333-8333-333333333333", token, expiresAt: "2026-09-23T12:00:00.000Z" } });
     db.user = null;
     expect(await getSharedItinerary(token)).toEqual({
-      origin: "Skopje", destination: "Bitola", pickup: "Main station", dropoff: null,
+      origin: "Skopje",
+      destination: "Bitola",
+      pickup: "Main station",
+      dropoff: null,
       departureAt: "2026-09-22T12:00:00Z",
       driver: { name: "Driver Student", photoUrl: "https://example.com/photo.jpg" },
       car: { make: "Toyota", model: "Yaris", color: "Blue" },

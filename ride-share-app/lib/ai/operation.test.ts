@@ -10,19 +10,27 @@ import { recordAiEvent } from "./accounting";
 const options = { supabase: {} as SupabaseClient<Database>, userId: "member", feature: "parse" as const };
 const operationId = "94000000-0000-4000-8000-000000000001";
 beforeEach(() => {
-  vi.resetAllMocks(); vi.stubEnv("OPENAI_API_KEY", "test-only"); vi.stubEnv("AJDE_OPENAI_API_KEY", "");
-  mocks.admit.mockResolvedValue({ admitted: true, operationId,
-    admittedAt: new Date().toISOString(), deadlineAt: new Date(Date.now() + 120_000).toISOString() });
+  vi.resetAllMocks();
+  vi.stubEnv("OPENAI_API_KEY", "test-only");
+  vi.stubEnv("AJDE_OPENAI_API_KEY", "");
+  mocks.admit.mockResolvedValue({ admitted: true, operationId, admittedAt: new Date().toISOString(), deadlineAt: new Date(Date.now() + 120_000).toISOString() });
 });
-afterEach(() => { vi.useRealTimers(); vi.unstubAllEnvs(); vi.unstubAllGlobals(); });
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
+});
 
 describe("shared AI operation", () => {
   it("rejects expired screenshot drafts without starting provider work or claiming redemption", async () => {
     mocks.admit.mockResolvedValue({ admitted: false, reason: "screenshot_expired" });
     const work = vi.fn();
     const handler = withAiAllowance(async () => {
-      try { await runAiOperation({ ...options, screenshotRequestId: operationId }, work); }
-      catch (error) { return aiOperationFailure(error)!; }
+      try {
+        await runAiOperation({ ...options, screenshotRequestId: operationId }, work);
+      } catch (error) {
+        return aiOperationFailure(error)!;
+      }
       return Response.json({});
     });
     const response = await handler(new Request("http://localhost"));
@@ -34,8 +42,8 @@ describe("shared AI operation", () => {
   it.each(["success", "failure", "timeout", "cancelled", "denied"])("reports screenshot redemption on %s only after admission", async result => {
     const controller = new AbortController();
     if (result === "denied") mocks.admit.mockResolvedValue({ admitted: false, reason: "storage_unavailable" });
-    if (result === "timeout") mocks.admit.mockResolvedValue({ admitted: true, operationId,
-      admittedAt: new Date(Date.now() - 2000).toISOString(), deadlineAt: new Date(Date.now() - 1000).toISOString() });
+    if (result === "timeout")
+      mocks.admit.mockResolvedValue({ admitted: true, operationId, admittedAt: new Date(Date.now() - 2000).toISOString(), deadlineAt: new Date(Date.now() - 1000).toISOString() });
     const clock = result === "timeout" ? vi.spyOn(performance, "now").mockReturnValueOnce(0).mockReturnValueOnce(2000) : null;
     const handler = withAiAllowance(async () => {
       try {
@@ -44,7 +52,9 @@ describe("shared AI operation", () => {
           if (result === "cancelled") controller.abort();
           return Response.json({ ok: true });
         });
-      } catch (error) { return aiOperationFailure(error) ?? Response.json({}, { status: 502 }); }
+      } catch (error) {
+        return aiOperationFailure(error) ?? Response.json({}, { status: 502 });
+      }
     });
     const response = await handler(new Request("http://localhost"));
     clock?.mockRestore();
@@ -55,11 +65,13 @@ describe("shared AI operation", () => {
     if (reason === "missing_key") vi.stubEnv("OPENAI_API_KEY", "");
     if (reason === "disabled") vi.stubEnv("AI_KILL_SWITCH", "true");
     const work = vi.fn();
-    await expect(runAiOperation({ ...options, ...(reason === "invalid_request_id" ? { requestId: "invalid" } : {}) }, work))
-      .rejects.toMatchObject({ failure: { reason } });
-    expect(recordAiEvent).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
-      outcome: reason === "disabled" ? "disabled" : "failed", reason,
-    }));
+    await expect(runAiOperation({ ...options, ...(reason === "invalid_request_id" ? { requestId: "invalid" } : {}) }, work)).rejects.toMatchObject({ failure: { reason } });
+    expect(recordAiEvent).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        outcome: reason === "disabled" ? "disabled" : "failed",
+        reason,
+      }),
+    );
     expect(mocks.admit).not.toHaveBeenCalled();
     expect(work).not.toHaveBeenCalled();
   });
@@ -68,9 +80,14 @@ describe("shared AI operation", () => {
     mocks.admit.mockResolvedValue({ admitted: false, reason, retryAt: "2026-11-15T12:00:00Z", retryAfterSeconds: 27 });
     const work = vi.fn();
     let failure: unknown;
-    try { await runAiOperation(options, work); } catch (error) { failure = error; }
+    try {
+      await runAiOperation(options, work);
+    } catch (error) {
+      failure = error;
+    }
     const response = aiOperationFailure(failure)!;
-    expect(response.status).toBe(429); expect(response.headers.get("retry-after")).toBe("27");
+    expect(response.status).toBe(429);
+    expect(response.headers.get("retry-after")).toBe("27");
     expect(await response.json()).toMatchObject({ code: "rate_limit", reason, retryAfterSeconds: 27 });
     expect(work).not.toHaveBeenCalled();
   });
@@ -94,12 +111,14 @@ describe("shared AI operation", () => {
   it("checks required configuration and kill switch before admission", async () => {
     vi.stubEnv("OPENAI_API_KEY", "");
     await expect(runAiOperation(options, vi.fn())).rejects.toMatchObject({ failure: { reason: "missing_key" } });
-    vi.stubEnv("OPENAI_API_KEY", "test-only"); vi.stubEnv("AI_KILL_SWITCH", "true");
+    vi.stubEnv("OPENAI_API_KEY", "test-only");
+    vi.stubEnv("AI_KILL_SWITCH", "true");
     await expect(runAiOperation(options, vi.fn())).rejects.toMatchObject({ failure: { reason: "disabled" } });
     expect(mocks.admit).not.toHaveBeenCalled();
   });
   it("accepts the project OpenAI key as configuration", async () => {
-    vi.stubEnv("OPENAI_API_KEY", ""); vi.stubEnv("AJDE_OPENAI_API_KEY", "project-test-only");
+    vi.stubEnv("OPENAI_API_KEY", "");
+    vi.stubEnv("AJDE_OPENAI_API_KEY", "project-test-only");
     await expect(runAiOperation(options, async () => "done")).resolves.toBe("done");
     expect(mocks.admit).toHaveBeenCalledTimes(1);
   });
@@ -107,38 +126,50 @@ describe("shared AI operation", () => {
     vi.useFakeTimers();
     let settle!: () => void;
     const work = runAiOperation(options, async context => {
-      await new Promise<void>(resolve => { settle = resolve; });
+      await new Promise<void>(resolve => {
+        settle = resolve;
+      });
       expect(context.signal.aborted).toBe(true);
       await expect(aiProviderFetch("https://api.openai.com/v1/responses", { body: "{}" })).rejects.toThrow();
     });
     await vi.advanceTimersByTimeAsync(120_001);
 
     const rejected = expect(work).rejects.toMatchObject({ failure: { reason: "timeout" } });
-    settle(); await rejected;
+    settle();
+    await rejected;
   });
   it("honors cancellation and prevents later paid work using the same context", async () => {
     const controller = new AbortController();
     let context: ReturnType<typeof aiOperationStorage.getStore>;
-    await expect(runAiOperation({ ...options, signal: controller.signal }, async current => {
-      context = current; controller.abort();
-      await aiProviderFetch("https://api.openai.com/v1/responses", { body: "{}" });
-    })).rejects.toMatchObject({ failure: { reason: "timeout" } });
+    await expect(
+      runAiOperation({ ...options, signal: controller.signal }, async current => {
+        context = current;
+        controller.abort();
+        await aiProviderFetch("https://api.openai.com/v1/responses", { body: "{}" });
+      }),
+    ).rejects.toMatchObject({ failure: { reason: "timeout" } });
     expect(context!.closed).toBe(true);
   });
   it("enforces database-relative duration despite clock skew", async () => {
     vi.useFakeTimers();
     const databaseNow = Date.now() - 600_000;
-    mocks.admit.mockResolvedValue({ admitted: true, operationId, admittedAt: new Date(databaseNow).toISOString(),
-      deadlineAt: new Date(databaseNow + 120_000).toISOString() });
-    expect(await runAiOperation(options, async context => { expect(context.signal.aborted).toBe(false); return "allowed"; })).toBe("allowed");
+    mocks.admit.mockResolvedValue({ admitted: true, operationId, admittedAt: new Date(databaseNow).toISOString(), deadlineAt: new Date(databaseNow + 120_000).toISOString() });
+    expect(
+      await runAiOperation(options, async context => {
+        expect(context.signal.aborted).toBe(false);
+        return "allowed";
+      }),
+    ).toBe("allowed");
   });
   it("counts SDK and direct HTTP rounds against one operation and bounds work", async () => {
-    const transport = vi.fn().mockResolvedValue(Response.json({ usage: {} })); vi.stubGlobal("fetch", transport);
+    const transport = vi.fn().mockResolvedValue(Response.json({ usage: {} }));
+    vi.stubGlobal("fetch", transport);
     await runAiOperation({ ...options, feature: "search" }, async () => {
       for (let i = 0; i < 3; i++) await aiProviderFetch("https://api.openai.com/v1/responses", { body: "{}" });
       await expect(aiProviderFetch("https://api.openai.com/v1/responses", { body: "{}" })).rejects.toThrow("round limit");
     });
-    expect(transport).toHaveBeenCalledTimes(3); expect(mocks.admit).toHaveBeenCalledTimes(1);
+    expect(transport).toHaveBeenCalledTimes(3);
+    expect(mocks.admit).toHaveBeenCalledTimes(1);
   });
   it("rejects duplicate actions before provider work", async () => {
     mocks.admit.mockResolvedValue({ admitted: false, reason: "conflict" });
@@ -148,7 +179,8 @@ describe("shared AI operation", () => {
     expect(work).not.toHaveBeenCalled();
   });
   it.each([undefined, operationId])("bounds UTF-8 parse input, including included drafts (%s)", async screenshotRequestId => {
-    const transport = vi.fn().mockResolvedValue(Response.json({})); vi.stubGlobal("fetch", transport);
+    const transport = vi.fn().mockResolvedValue(Response.json({}));
+    vi.stubGlobal("fetch", transport);
     await runAiOperation({ ...options, screenshotRequestId }, async context => {
       // Two JSON strings totaling exactly 80,000 UTF-8 bytes, despite fewer JS characters.
       const body = JSON.stringify("ж".repeat(19999));
@@ -163,12 +195,14 @@ describe("shared AI operation", () => {
     expect(transport).toHaveBeenCalledTimes(2);
   });
   it("blocks a single oversized parse request before transport", async () => {
-    const transport = vi.fn(); vi.stubGlobal("fetch", transport);
+    const transport = vi.fn();
+    vi.stubGlobal("fetch", transport);
     await expect(runAiOperation(options, () => aiProviderFetch("https://example.com", { body: JSON.stringify("x".repeat(79999)) }))).rejects.toThrow("input limit");
     expect(transport).not.toHaveBeenCalled();
   });
   it("bounds accumulated search input before dispatch", async () => {
-    const transport = vi.fn().mockResolvedValue(Response.json({})); vi.stubGlobal("fetch", transport);
+    const transport = vi.fn().mockResolvedValue(Response.json({}));
+    vi.stubGlobal("fetch", transport);
     await runAiOperation({ ...options, feature: "search" }, async () => {
       const init = { body: JSON.stringify({ text: "x".repeat(24000) }) };
       await aiProviderFetch("https://example.com", init);

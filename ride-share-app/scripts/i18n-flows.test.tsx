@@ -114,10 +114,7 @@ beforeEach(() => {
 
 function renderPage(element: React.ReactNode, name: string) {
   const markup = renderToStaticMarkup(
-    <I18nProvider
-      locale={state.locale}
-      messages={state.locale === "mk" ? mk : en}
-    >
+    <I18nProvider locale={state.locale} messages={state.locale === "mk" ? mk : en}>
       {element}
     </I18nProvider>,
   );
@@ -136,92 +133,73 @@ async function renderStreamedPage(element: React.ReactNode, name: string) {
     const output = new PassThrough();
     let html = "";
     output.setEncoding("utf8");
-    output.on("data", (chunk: string) => { html += chunk; });
+    output.on("data", (chunk: string) => {
+      html += chunk;
+    });
     output.on("end", () => resolve(html));
     output.on("error", reject);
     const stream = renderToPipeableStream(
-      <I18nProvider locale={state.locale} messages={state.locale === "mk" ? mk : en}>{element}</I18nProvider>,
+      <I18nProvider locale={state.locale} messages={state.locale === "mk" ? mk : en}>
+        {element}
+      </I18nProvider>,
       { onAllReady: () => stream.pipe(output), onError: reject },
     );
   });
   if (process.env.I18N_FIXTURE_DIR) {
     mkdirSync(process.env.I18N_FIXTURE_DIR, { recursive: true });
-    writeFileSync(path.join(process.env.I18N_FIXTURE_DIR, `${name}-${state.locale}.html`),
-      `<!doctype html><html lang="${state.locale}"><head><meta charset="utf-8"></head><body>${markup}</body></html>`);
+    writeFileSync(
+      path.join(process.env.I18N_FIXTURE_DIR, `${name}-${state.locale}.html`),
+      `<!doctype html><html lang="${state.locale}"><head><meta charset="utf-8"></head><body>${markup}</body></html>`,
+    );
   }
   return markup;
 }
 
-it.each(["en", "mk"] as const)(
-  "renders onboarding labels and preserves authored fields in %s",
-  async (locale) => {
-    state.locale = locale;
-    const html = renderPage(await OnboardingPage(), "onboarding");
-    const messages = locale === "mk" ? mk : en;
-    expect(html).toContain(messages["onboarding.heading"]);
-    expect(html).toContain(messages["onboarding.phone"]);
-    expect(html).toContain("Original profile text");
-  },
-);
+it.each(["en", "mk"] as const)("renders onboarding labels and preserves authored fields in %s", async locale => {
+  state.locale = locale;
+  const html = renderPage(await OnboardingPage(), "onboarding");
+  const messages = locale === "mk" ? mk : en;
+  expect(html).toContain(messages["onboarding.heading"]);
+  expect(html).toContain(messages["onboarding.phone"]);
+  expect(html).toContain("Original profile text");
+});
 
-it.each(["en", "mk"] as const)(
-  "renders discovery cities, prices and seat counts in %s",
-  async (locale) => {
-    state.locale = locale;
-    const html = await renderStreamedPage(
-      await RideFeedPage({ searchParams: Promise.resolve({ manual: "1" }) }),
-      "discovery",
-    );
-    expect(html).toContain(locale === "mk" ? "Скопје" : "Skopje");
-    expect(html).toContain(
-      locale === "mk" ? "Уште 3 слободни места" : "3 seats left",
-    );
-    expect(html).toContain(locale === "mk" ? "250 ден." : "MKD");
-    expect(html).toContain("Test Driver");
-  },
-);
+it.each(["en", "mk"] as const)("renders discovery cities, prices and seat counts in %s", async locale => {
+  state.locale = locale;
+  const html = await renderStreamedPage(await RideFeedPage({ searchParams: Promise.resolve({ manual: "1" }) }), "discovery");
+  expect(html).toContain(locale === "mk" ? "Скопје" : "Skopje");
+  expect(html).toContain(locale === "mk" ? "Уште 3 слободни места" : "3 seats left");
+  expect(html).toContain(locale === "mk" ? "250 ден." : "MKD");
+  expect(html).toContain("Test Driver");
+});
 
-it.each(["en", "mk"] as const)(
-  "renders booking notices in %s and preserves driver text",
-  async (locale) => {
-    state.locale = locale;
-    const html = renderPage(
-      await RideDetailPage({
-        params: Promise.resolve({ id: ride.id }),
-        searchParams: Promise.resolve({
-          success: "Seat request sent to the driver.",
-        }),
+it.each(["en", "mk"] as const)("renders booking notices in %s and preserves driver text", async locale => {
+  state.locale = locale;
+  const html = renderPage(
+    await RideDetailPage({
+      params: Promise.resolve({ id: ride.id }),
+      searchParams: Promise.resolve({
+        success: "Seat request sent to the driver.",
       }),
-      "detail",
-    );
-    expect(html).toContain(
-      locale === "mk"
-        ? "Барањето за место е испратено до возачот."
-        : "Seat request sent to the driver.",
-    );
-    expect(html).toContain(locale === "mk" ? "Член од 11.2026" : "Member since 11.2026");
-    expect(html).toContain(locale === "mk" ? "2 завршени патувања" : "2 completed rides");
-    expect(html).toContain(locale === "mk" ? "2 оцени" : "2 ratings");
-    expect(html).toContain(locale === "mk" ? "Запознај го твојот возач" : "Meet your driver");
-    expect(html).toContain(locale === "mk" ? "4,5/5" : "4.5/5");
-    expect(html).toContain("Original driver text");
-    expect(html).not.toContain("Original custom tag");
-    expect(html).toContain(locale === "mk" ? "Забрането пушење" : "No smoking");
-    expect(html).toContain(
-      locale === "mk" ? "Побарај место" : "Request a seat",
-    );
-  },
-);
+    }),
+    "detail",
+  );
+  expect(html).toContain(locale === "mk" ? "Барањето за место е испратено до возачот." : "Seat request sent to the driver.");
+  expect(html).toContain(locale === "mk" ? "Член од 11.2026" : "Member since 11.2026");
+  expect(html).toContain(locale === "mk" ? "2 завршени патувања" : "2 completed rides");
+  expect(html).toContain(locale === "mk" ? "2 оцени" : "2 ratings");
+  expect(html).toContain(locale === "mk" ? "Запознај го твојот возач" : "Meet your driver");
+  expect(html).toContain(locale === "mk" ? "4,5/5" : "4.5/5");
+  expect(html).toContain("Original driver text");
+  expect(html).not.toContain("Original custom tag");
+  expect(html).toContain(locale === "mk" ? "Забрането пушење" : "No smoking");
+  expect(html).toContain(locale === "mk" ? "Побарај место" : "Request a seat");
+});
 
 it("localizes the empty feed and never displays arbitrary query-string errors", async () => {
   state.locale = "mk";
   state.empty = true;
-  expect(
-    await renderStreamedPage(
-      await RideFeedPage({ searchParams: Promise.resolve({}) }),
-      "discovery-empty",
-    ),
-  ).toContain(mk["discovery.empty"]);
+  expect(await renderStreamedPage(await RideFeedPage({ searchParams: Promise.resolve({}) }), "discovery-empty")).toContain(mk["discovery.empty"]);
   const html = renderPage(
     await RideDetailPage({
       params: Promise.resolve({ id: ride.id }),

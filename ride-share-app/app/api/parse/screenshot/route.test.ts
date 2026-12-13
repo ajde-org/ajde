@@ -1,9 +1,16 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
-vi.mock("@/lib/ai/operation", async original => ({ ...await original<typeof import("@/lib/ai/operation")>(), runAiOperation: stubs.admit }));
+vi.mock("@/lib/ai/operation", async original => ({ ...(await original<typeof import("@/lib/ai/operation")>()), runAiOperation: stubs.admit }));
 const stubs = vi.hoisted(() => ({
-  admit: vi.fn(async (_options: unknown, work: () => Promise<unknown>) => work()), profile: vi.fn(),
-  read: vi.fn(), createClient: vi.fn(), auth: vi.fn(), from: vi.fn(), storage: vi.fn(), parse: vi.fn() }));
+  admit: vi.fn(async (_options: unknown, work: () => Promise<unknown>) => work()),
+  profile: vi.fn(),
+  read: vi.fn(),
+  createClient: vi.fn(),
+  auth: vi.fn(),
+  from: vi.fn(),
+  storage: vi.fn(),
+  parse: vi.fn(),
+}));
 vi.mock("@/lib/supabase/server", () => ({ createClient: stubs.createClient }));
 vi.mock("@/lib/ai/read-screenshot", async importOriginal => ({ ...(await importOriginal<typeof import("@/lib/ai/read-screenshot")>()), readScreenshot: stubs.read }));
 vi.mock("@/lib/ai/parse-ride-post", () => ({ parseRidePost: stubs.parse }));
@@ -84,8 +91,14 @@ describe("screenshot endpoint", () => {
     const form = new FormData();
     const file = new File([new Uint8Array([1])], "image.png", { type: "image/png" });
     if (kind === "url") form.set("image", "https://example.test/remote.png");
-    if (kind === "multiple") { form.append("image", file); form.append("image", file); }
-    if (kind === "other-file") { form.set("image", file); form.set("extra", file); }
+    if (kind === "multiple") {
+      form.append("image", file);
+      form.append("image", file);
+    }
+    if (kind === "other-file") {
+      form.set("image", file);
+      form.set("extra", file);
+    }
     const upload = new Request("http://localhost/api/parse/screenshot", { method: "POST", body: form });
     expect((await POST(upload)).status).toBe(400);
     expect(stubs.read).not.toHaveBeenCalled();
@@ -95,16 +108,20 @@ describe("screenshot endpoint", () => {
     const size = kind === "oversized" ? MAX_SCREENSHOT_BYTES + 1 : kind === "empty" ? 0 : 1;
     const file = new File([new Uint8Array(size)], "image", { type: kind === "unsupported" ? "image/gif" : "image/png" });
     const bytes = vi.spyOn(file, "arrayBuffer");
-    const form = new FormData(); form.set("image", file);
-    const upload = request(); vi.spyOn(upload, "formData").mockResolvedValue(form);
+    const form = new FormData();
+    form.set("image", file);
+    const upload = request();
+    vi.spyOn(upload, "formData").mockResolvedValue(form);
     expect((await POST(upload)).status).toBe(400);
     expect(bytes).not.toHaveBeenCalled();
     expect(stubs.read).not.toHaveBeenCalled();
   });
 
   it("accepts an exactly-at-limit upload", async () => {
-    const form = new FormData(); form.set("image", new File([new Uint8Array(MAX_SCREENSHOT_BYTES)], "image.webp", { type: "image/webp" }));
-    const upload = request(); vi.spyOn(upload, "formData").mockResolvedValue(form);
+    const form = new FormData();
+    form.set("image", new File([new Uint8Array(MAX_SCREENSHOT_BYTES)], "image.webp", { type: "image/webp" }));
+    const upload = request();
+    vi.spyOn(upload, "formData").mockResolvedValue(form);
     expect((await POST(upload)).status).toBe(200);
     expect(stubs.read.mock.calls[0][0].bytes.byteLength).toBe(MAX_SCREENSHOT_BYTES);
   });
@@ -114,13 +131,18 @@ describe("screenshot endpoint", () => {
     const body = vi.spyOn(json, "formData");
     expect((await POST(json)).status).toBe(400);
     expect(body).not.toHaveBeenCalled();
-    const broken = request(); vi.spyOn(broken, "formData").mockRejectedValue(new Error("Malformed"));
+    const broken = request();
+    vi.spyOn(broken, "formData").mockRejectedValue(new Error("Malformed"));
     expect((await POST(broken)).status).toBe(400);
     expect(stubs.read).not.toHaveBeenCalled();
   });
 
   it.each([
-    ["invalid_input", 400], ["missing_key", 503], ["refusal", 422], ["provider_error", 502], ["unreadable", 422],
+    ["invalid_input", 400],
+    ["missing_key", 503],
+    ["refusal", 422],
+    ["provider_error", 502],
+    ["unreadable", 422],
   ] as const)("maps %s reader failures to HTTP %s without persistence", async (code, status) => {
     const message = code === "unreadable" ? "Couldn't read this screenshot, paste the text instead" : "Readable error";
     stubs.read.mockRejectedValue(new ScreenshotReaderError(message, code));

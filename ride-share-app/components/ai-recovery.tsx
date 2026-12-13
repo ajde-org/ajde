@@ -22,7 +22,9 @@ export function useAiRecovery() {
     return () => window.clearTimeout(timer);
   }, [fullAt]);
   return {
-    retryAt, blocked, fullAt,
+    retryAt,
+    blocked,
+    fullAt,
     observe(response: Response) {
       const nextAt = response.headers?.get("X-AI-Next-Action-At");
       if (nextAt && Date.parse(nextAt) > Date.now()) {
@@ -39,12 +41,15 @@ export function useAiRecovery() {
       setRetryAt(null);
       return crypto.randomUUID();
     },
-    finish() { busy.current = false; },
+    finish() {
+      busy.current = false;
+    },
     accept(input: unknown) {
       const retry = aiRetryInformation(input);
       if (!retry) return false;
       eligibleAt.current = Date.now() + retry.retryAfterSeconds * 1000;
-      setRetryAt(retry.retryAt); setBlocked(true);
+      setRetryAt(retry.retryAt);
+      setBlocked(true);
       return true;
     },
   };
@@ -82,7 +87,9 @@ export function AiRetryNotice({ recovery, action = "generic" }: { action?: keyof
     if ("warning" in messages) message = t(messages.warning);
     else message = t("ai.allowanceLow", { time: refillTime(recovery.fullAt) });
   } else return null;
-  return <p role="status" className="mt-3 break-words rounded-xl bg-amber-50 p-3 text-sm leading-relaxed text-amber-950">
-    {message}
-  </p>;
+  return (
+    <p role="status" className="mt-3 break-words rounded-xl bg-amber-50 p-3 text-sm leading-relaxed text-amber-950">
+      {message}
+    </p>
+  );
 }

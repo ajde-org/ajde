@@ -2,39 +2,61 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 type Row = Record<string, unknown> & { id: string };
 const database = vi.hoisted(() => ({
-  rides: [] as Row[], bookings: [] as Row[],
+  rides: [] as Row[],
+  bookings: [] as Row[],
   userId: "passenger-a" as string | null,
-  failure: "", responseLimit: 1000,
+  failure: "",
+  responseLimit: 1000,
 }));
 
 vi.mock("server-only", () => ({}));
-vi.mock("../auth/session", () => ({ getCurrentUser: async () => database.userId ? { id: database.userId } : null }));
-vi.mock("../supabase/admin", () => ({ createAdminClient: () => ({
-  from(table: "rides" | "bookings") {
-    let rows = database[table].slice();
-    let limit = database.responseLimit;
-    const query = {
-      select: () => query,
-      eq: (key: string, value: unknown) => { rows = rows.filter(row => row[key] === value); return query; },
-      lt: (key: string, value: string) => { rows = rows.filter(row => String(row[key]) < value); return query; },
-      gt: (key: string, value: string) => { rows = rows.filter(row => String(row[key]) > value); return query; },
-      in: (key: string, values: unknown[]) => { rows = rows.filter(row => values.includes(row[key])); return query; },
-      order: (key: string) => { rows.sort((a, b) => String(a[key]).localeCompare(String(b[key]))); return query; },
-      limit: (value: number) => { limit = Math.min(value, database.responseLimit); return query; },
-      then: (resolve: (value: unknown) => unknown) => Promise.resolve({
-        data: database.failure === table ? null : rows.slice(0, limit),
-        error: database.failure === table ? { message: "Database unavailable" } : null,
-      }).then(resolve),
-    };
-    return query;
-  },
-}) }));
+vi.mock("../auth/session", () => ({ getCurrentUser: async () => (database.userId ? { id: database.userId } : null) }));
+vi.mock("../supabase/admin", () => ({
+  createAdminClient: () => ({
+    from(table: "rides" | "bookings") {
+      let rows = database[table].slice();
+      let limit = database.responseLimit;
+      const query = {
+        select: () => query,
+        eq: (key: string, value: unknown) => {
+          rows = rows.filter(row => row[key] === value);
+          return query;
+        },
+        lt: (key: string, value: string) => {
+          rows = rows.filter(row => String(row[key]) < value);
+          return query;
+        },
+        gt: (key: string, value: string) => {
+          rows = rows.filter(row => String(row[key]) > value);
+          return query;
+        },
+        in: (key: string, values: unknown[]) => {
+          rows = rows.filter(row => values.includes(row[key]));
+          return query;
+        },
+        order: (key: string) => {
+          rows.sort((a, b) => String(a[key]).localeCompare(String(b[key])));
+          return query;
+        },
+        limit: (value: number) => {
+          limit = Math.min(value, database.responseLimit);
+          return query;
+        },
+        then: (resolve: (value: unknown) => unknown) =>
+          Promise.resolve({
+            data: database.failure === table ? null : rows.slice(0, limit),
+            error: database.failure === table ? { message: "Database unavailable" } : null,
+          }).then(resolve),
+      };
+      return query;
+    },
+  }),
+}));
 
 import { getImpactSummary, getPublicImpactSummary } from "./queries";
 
 function ride(id = "ride-1", overrides: Record<string, unknown> = {}): Row {
-  return { id, status: "completed", departure_at: "2026-09-20T10:00:00.000Z", details: { distance_km: 100 },
-    car: { fuel_type: "petrol", consumption_l_100km: 7 }, driver_id: "driver", ...overrides };
+  return { id, status: "completed", departure_at: "2026-09-20T10:00:00.000Z", details: { distance_km: 100 }, car: { fuel_type: "petrol", consumption_l_100km: 7 }, driver_id: "driver", ...overrides };
 }
 function booking(id: string, passenger = "passenger-a", seats = 1, rideId = "ride-1"): Row {
   return { id, ride_id: rideId, passenger_id: passenger, seats, status: "accepted" };
@@ -104,7 +126,9 @@ describe("passenger impact query", () => {
   });
 
   it.each(["requested", "declined", "cancelled"])("ignores %s bookings", async status => {
-    database.bookings.forEach(row => { row.status = status; });
+    database.bookings.forEach(row => {
+      row.status = status;
+    });
     expect((await getImpactSummary()).platform.eligibleTrips).toBe(0);
   });
 
@@ -115,11 +139,13 @@ describe("passenger impact query", () => {
     expect((await getImpactSummary()).platform.savedCo2Kg).toBe(48.51);
   });
 
-  it.each([null, {}, [], { distance_km: null }, { distance_km: "100" }, { distance_km: -1 },
-    { distance_km: 0 }, { distance_km: Infinity }, { distance_km: NaN }])("excludes invalid distance %j", async details => {
-    database.rides[0].details = details;
-    expect((await getImpactSummary()).platform).toEqual({ savedCo2Kg: 0, eligibleTrips: 1, includedTrips: 0, excludedTrips: 1 });
-  });
+  it.each([null, {}, [], { distance_km: null }, { distance_km: "100" }, { distance_km: -1 }, { distance_km: 0 }, { distance_km: Infinity }, { distance_km: NaN }])(
+    "excludes invalid distance %j",
+    async details => {
+      database.rides[0].details = details;
+      expect((await getImpactSummary()).platform).toEqual({ savedCo2Kg: 0, eligibleTrips: 1, includedTrips: 0, excludedTrips: 1 });
+    },
+  );
 
   it.each([0, -1, Infinity, NaN])("excludes invalid consumption %s", async consumption => {
     database.rides[0].car = { fuel_type: "petrol", consumption_l_100km: consumption };
@@ -157,13 +183,15 @@ describe("passenger impact query", () => {
   });
 });
 
-
 describe("public homepage impact", () => {
   it("works signed out and returns only aggregate numbers", async () => {
     database.userId = null;
     expect(await getPublicImpactSummary()).toEqual({
-      savedCo2Kg: 48.51, savedFuelLitres: 21, uniqueParticipants: 3,
-      completedSharedTrips: 1, excludedEstimateTrips: 0,
+      savedCo2Kg: 48.51,
+      savedFuelLitres: 21,
+      uniqueParticipants: 3,
+      completedSharedTrips: 1,
+      excludedEstimateTrips: 0,
     });
   });
 
@@ -172,24 +200,33 @@ describe("public homepage impact", () => {
     database.rides = [ride(), ride("ride-2"), ride("ride-3", { details: { distance_km: 100, demo_seed: true } }), ride("ride-4")];
     database.bookings.push(booking("booking-3", "passenger-a", 1, "ride-2"), booking("booking-4", "demo-passenger", 1, "ride-3"));
     expect(await getPublicImpactSummary()).toEqual({
-      savedCo2Kg: 64.68, savedFuelLitres: 28, uniqueParticipants: 3,
-      completedSharedTrips: 2, excludedEstimateTrips: 0,
+      savedCo2Kg: 64.68,
+      savedFuelLitres: 28,
+      uniqueParticipants: 3,
+      completedSharedTrips: 2,
+      excludedEstimateTrips: 0,
     });
   });
 
   it("counts participation when emissions cannot be estimated", async () => {
     database.rides[0].car = null;
     expect(await getPublicImpactSummary()).toEqual({
-      savedCo2Kg: 0, savedFuelLitres: 0, uniqueParticipants: 3,
-      completedSharedTrips: 1, excludedEstimateTrips: 1,
+      savedCo2Kg: 0,
+      savedFuelLitres: 0,
+      uniqueParticipants: 3,
+      completedSharedTrips: 1,
+      excludedEstimateTrips: 1,
     });
   });
 
   it("reports genuine zero totals when no completed trips exist", async () => {
     database.rides = [ride("future", { departure_at: "2030-01-01T00:00:00Z" }), ride("cancelled", { status: "cancelled" })];
     expect(await getPublicImpactSummary()).toEqual({
-      savedCo2Kg: 0, savedFuelLitres: 0, uniqueParticipants: 0,
-      completedSharedTrips: 0, excludedEstimateTrips: 0,
+      savedCo2Kg: 0,
+      savedFuelLitres: 0,
+      uniqueParticipants: 0,
+      completedSharedTrips: 0,
+      excludedEstimateTrips: 0,
     });
   });
 

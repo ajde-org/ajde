@@ -4,12 +4,23 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { useState } from "react";
 import { DateTimeField } from "./date-time-field";
 
-afterEach(() => { cleanup(); vi.useRealTimers(); });
-beforeEach(() => { vi.useFakeTimers({ toFake: ["Date"] }); vi.setSystemTime(new Date("2026-09-22T10:00:00Z")); });
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+});
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date("2026-09-22T10:00:00Z"));
+});
 
 function Form({ initial = "", disabled = false }) {
   const [value, setValue] = useState(initial);
-  return <form aria-label="Ride"><span id="departure">Departure</span><DateTimeField value={value} onChange={setValue} labelledBy="departure" disabled={disabled} /></form>;
+  return (
+    <form aria-label="Ride">
+      <span id="departure">Departure</span>
+      <DateTimeField value={value} onChange={setValue} labelledBy="departure" disabled={disabled} />
+    </form>
+  );
 }
 
 it.each(["2026-09-22T11:59", "2027-01-01T12:00"])("rejects an out-of-range recovered departure %s", initial => {
@@ -25,7 +36,7 @@ it("disables dates and times outside the ride booking window", () => {
   expect(screen.getByLabelText("Hour").querySelector('option[value=""]')).toBeTruthy();
   expect(screen.getByRole("option", { name: "11" })).toHaveProperty("disabled", true);
   fireEvent.change(screen.getByLabelText("Hour"), { target: { value: "12" } });
-  expect(screen.getByLabelText("Minute").querySelector('option:first-child')).toHaveProperty("disabled", true);
+  expect(screen.getByLabelText("Minute").querySelector("option:first-child")).toHaveProperty("disabled", true);
   for (let i = 0; i < 3; i++) fireEvent.click(screen.getByRole("button", { name: "Next month" }));
   expect(screen.getByRole("button", { name: "Next month" })).toHaveProperty("disabled", true);
   expect(screen.getByRole("button", { name: /22 December/ })).toHaveProperty("disabled", true);

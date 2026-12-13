@@ -16,5 +16,5 @@ export const tripStatusFilters = [
 ] as const;
 export type TripStatusFilter = (typeof tripStatusFilters)[number]["value"];
 export function parseTripStatusFilter(value: string | undefined): TripStatusFilter {
-  return tripStatusFilters.find((filter) => filter.value === value)?.value ?? "active";
+  return tripStatusFilters.find(filter => filter.value === value)?.value ?? "active";
 }

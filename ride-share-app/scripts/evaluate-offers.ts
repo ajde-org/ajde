@@ -4,8 +4,14 @@ import { parseOfferDescription } from "../lib/ai/parse-offer-description";
 
 loadEnvConfig(process.cwd());
 const catalog = {
-  cities: [{ id: 1, name_en: "Skopje", name_mk: "Скопје", aliases: [] }, { id: 3, name_en: "Bitola", name_mk: "Битола", aliases: [] }],
-  pickupPoints: [], carModels: [], cars: [], now: new Date("2026-09-21T10:00:00Z"),
+  cities: [
+    { id: 1, name_en: "Skopje", name_mk: "Скопје", aliases: [] },
+    { id: 3, name_en: "Bitola", name_mk: "Битола", aliases: [] },
+  ],
+  pickupPoints: [],
+  carModels: [],
+  cars: [],
+  now: new Date("2026-09-21T10:00:00Z"),
 };
 const examples = [
   "going skp to bt 4pm saturday with a clio",
@@ -27,9 +33,18 @@ async function main() {
       assert.equal(result.trips[1].draft.origin.cityId, 3);
       assert.equal(result.trips[1].draft.destination.cityId, 1);
       assert.equal(result.trips[1].draft.departureAt, "2026-09-27T16:00:00.000Z");
-      for (const trip of result.trips) { assert.equal(trip.draft.seatsTotal, 3); assert.equal(trip.draft.pricePerSeatMkd, 400); }
-    } else { assert.equal(first.seatsTotal, null); assert.equal(first.pricePerSeatMkd, null); }
+      for (const trip of result.trips) {
+        assert.equal(trip.draft.seatsTotal, 3);
+        assert.equal(trip.draft.pricePerSeatMkd, 400);
+      }
+    } else {
+      assert.equal(first.seatsTotal, null);
+      assert.equal(first.pricePerSeatMkd, null);
+    }
     console.log(`PASS ${text}`);
   }
 }
-main().catch(error => { console.error(error instanceof Error ? error.message : "Evaluation failed"); process.exitCode = 1; });
+main().catch(error => {
+  console.error(error instanceof Error ? error.message : "Evaluation failed");
+  process.exitCode = 1;
+});

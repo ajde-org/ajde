@@ -1,7 +1,4 @@
-import {
-  searchQueryResultSchema,
-  type SearchQueryResult,
-} from "../ai/search-query-schema";
+import { searchQueryResultSchema, type SearchQueryResult } from "../ai/search-query-schema";
 
 import { localDayUtcBounds } from "./skopje-time";
 
@@ -40,11 +37,7 @@ export function parseRideFilters(params: Record<string, SearchValue>): RideFilte
   let departureAfter = instant(params.after);
   let departureBefore = instant(params.before);
 
-  if (
-    departureAfter &&
-    departureBefore &&
-    Date.parse(departureAfter) >= Date.parse(departureBefore)
-  ) {
+  if (departureAfter && departureBefore && Date.parse(departureAfter) >= Date.parse(departureBefore)) {
     departureAfter = null;
     departureBefore = null;
   }
@@ -67,11 +60,7 @@ function localDate(value: SearchValue) {
   if (!candidate || !/^\d{4}-\d{2}-\d{2}$/.test(candidate)) return null;
   const [year, month, day] = candidate.split("-").map(Number);
   const check = new Date(Date.UTC(year, month - 1, day));
-  return check.getUTCFullYear() === year &&
-    check.getUTCMonth() === month - 1 &&
-    check.getUTCDate() === day
-    ? candidate
-    : null;
+  return check.getUTCFullYear() === year && check.getUTCMonth() === month - 1 && check.getUTCDate() === day ? candidate : null;
 }
 
 function localTime(value: SearchValue) {
@@ -80,7 +69,10 @@ function localTime(value: SearchValue) {
 }
 
 const clockFormatter = new Intl.DateTimeFormat("en-GB", {
-  timeZone: DISCOVERY_TIME_ZONE, hour: "2-digit", minute: "2-digit", hourCycle: "h23",
+  timeZone: DISCOVERY_TIME_ZONE,
+  hour: "2-digit",
+  minute: "2-digit",
+  hourCycle: "h23",
 });
 
 export function matchesDepartureTime(departure: string, filters: Pick<RideFilters, "timeAfter" | "timeBefore">) {
@@ -106,10 +98,7 @@ function boolean(value: SearchValue) {
   return candidate === "1" || candidate === "true" || candidate === "on";
 }
 
-export function departureBoundsForFilters(
-  filters: RideFilters,
-  now = new Date(),
-): DepartureBounds {
+export function departureBoundsForFilters(filters: RideFilters, now = new Date()): DepartureBounds {
   const nowMs = now.getTime();
   let requestedAfter = filters.departureAfter;
   let requestedBefore = filters.departureBefore;
@@ -142,17 +131,10 @@ export const LOW_CONFIDENCE_THRESHOLD = 0.6;
 // Low-confidence or ambiguous interpretations stay applied, but the prefilled
 // manual filter form opens so the user can review and refine them.
 export function needsManualReview(result: SearchQueryResult) {
-  return (
-    result.confidence < LOW_CONFIDENCE_THRESHOLD ||
-    result.warnings.some((warning) => warning.code === "needs_review" || warning.code === "ambiguous")
-  );
+  return result.confidence < LOW_CONFIDENCE_THRESHOLD || result.warnings.some(warning => warning.code === "needs_review" || warning.code === "ambiguous");
 }
 
-export function searchResultParams(
-  current: URLSearchParams,
-  query: string,
-  result: SearchQueryResult,
-) {
+export function searchResultParams(current: URLSearchParams, query: string, result: SearchQueryResult) {
   const next = new URLSearchParams(current);
   for (const key of [...REPLACED_BY_SEARCH, ...SEARCH_STATE]) next.delete(key);
 
@@ -173,8 +155,7 @@ export function searchResultParams(
 
 export function manualFilterParams(
   current: URLSearchParams,
-  manual: Pick<RideFilters, "origin" | "destination" | "date" | "sameGenderOnly"> &
-    Partial<Pick<RideFilters, "dateTo" | "timeAfter" | "timeBefore">>,
+  manual: Pick<RideFilters, "origin" | "destination" | "date" | "sameGenderOnly"> & Partial<Pick<RideFilters, "dateTo" | "timeAfter" | "timeBefore">>,
 ) {
   const next = new URLSearchParams(current);
   for (const key of REPLACED_BY_SEARCH) {

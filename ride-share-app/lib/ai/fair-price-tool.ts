@@ -17,8 +17,18 @@ export function calculateFairPrice(input: FairPriceArgs, prices: { petrol: numbe
   if (fuelPriceMkdL === null || !Number.isFinite(fuelPriceMkdL) || fuelPriceMkdL <= 0) return { error: `Configured ${fuelType} fuel price is unavailable.` };
   const estimate = calculateRideEstimate({ distanceKm: args.distanceKm, consumptionL100Km, fuelPriceMkdL, seats: args.availableSeats, fuelType });
   const result = fairPriceResultSchema.safeParse({
-    pricePerSeatMkd: estimate.pricePerSeatMkd, totalTripCostMkd: estimate.totalTripCostMkd,
-    assumptions: { distanceKm: args.distanceKm, availableSeats: args.availableSeats, fuelType, consumptionL100Km, fuelPriceMkdL, defaultFuelType: args.fuelType === null, defaultConsumption: args.consumptionL100Km === null, tollsMkd: 0 },
+    pricePerSeatMkd: estimate.pricePerSeatMkd,
+    totalTripCostMkd: estimate.totalTripCostMkd,
+    assumptions: {
+      distanceKm: args.distanceKm,
+      availableSeats: args.availableSeats,
+      fuelType,
+      consumptionL100Km,
+      fuelPriceMkdL,
+      defaultFuelType: args.fuelType === null,
+      defaultConsumption: args.consumptionL100Km === null,
+      tollsMkd: 0,
+    },
   });
   return result.success ? result.data : { error: "Fair-price estimate is not usable." };
 }
@@ -36,8 +46,12 @@ export function validateFairPriceResult(value: unknown, args: FairPriceArgs): Fa
   if (!parsed.success) return { error: "Fair-price service returned invalid evidence." };
   const result = parsed.data;
   const expected = calculateFairPrice(args, { petrol: result.assumptions.fuelPriceMkdL, diesel: result.assumptions.fuelPriceMkdL });
-  if ("error" in expected || result.pricePerSeatMkd !== expected.pricePerSeatMkd || result.totalTripCostMkd !== expected.totalTripCostMkd ||
-    Object.entries(expected.assumptions).some(([key, value]) => result.assumptions[key as keyof typeof result.assumptions] !== value)) {
+  if (
+    "error" in expected ||
+    result.pricePerSeatMkd !== expected.pricePerSeatMkd ||
+    result.totalTripCostMkd !== expected.totalTripCostMkd ||
+    Object.entries(expected.assumptions).some(([key, value]) => result.assumptions[key as keyof typeof result.assumptions] !== value)
+  ) {
     return { error: "Fair-price evidence does not match the requested calculation." };
   }
   return result;
@@ -48,15 +62,25 @@ export function fairPriceWarning(price: number | null, result: FairPriceResult):
   const ratio = price / result.pricePerSeatMkd;
   if (ratio >= 0.3 && ratio <= 2.5) return null;
   const a = result.assumptions;
-  const message = `Per-seat price ${price} MKD is ${ratio > 2.5 ? "high" : "low"} versus calculated ${result.pricePerSeatMkd} MKD. Basis: ${a.distanceKm} km, ${a.availableSeats} available seats, ${a.fuelType}${a.defaultFuelType ? " (default)" : ""}, ${a.consumptionL100Km} L/100 km${a.defaultConsumption ? " (default)" : ""}, ${a.fuelPriceMkdL} MKD/L; tolls excluded. Review your price.`.slice(0, 300);
+  const message =
+    `Per-seat price ${price} MKD is ${ratio > 2.5 ? "high" : "low"} versus calculated ${result.pricePerSeatMkd} MKD. Basis: ${a.distanceKm} km, ${a.availableSeats} available seats, ${a.fuelType}${a.defaultFuelType ? " (default)" : ""}, ${a.consumptionL100Km} L/100 km${a.defaultConsumption ? " (default)" : ""}, ${a.fuelPriceMkdL} MKD/L; tolls excluded. Review your price.`.slice(
+      0,
+      300,
+    );
   const t = createTranslator(mk);
   const number = (value: number) => formatNumber("mk", value);
   // This warning is calculated by code, so use catalog copy rather than AI.
   const text = t("warning.fairPrice", {
-    price: number(price), estimate: number(result.pricePerSeatMkd), level: t(ratio > 2.5 ? "warning.priceHigh" : "warning.priceLow"),
-    distance: number(a.distanceKm), seats: number(a.availableSeats), fuel: t(a.fuelType === "diesel" ? "warning.diesel" : "warning.petrol"),
-    fuelDefault: a.defaultFuelType ? t("warning.default") : "", consumption: number(a.consumptionL100Km),
-    consumptionDefault: a.defaultConsumption ? t("warning.default") : "", fuelPrice: number(a.fuelPriceMkdL),
+    price: number(price),
+    estimate: number(result.pricePerSeatMkd),
+    level: t(ratio > 2.5 ? "warning.priceHigh" : "warning.priceLow"),
+    distance: number(a.distanceKm),
+    seats: number(a.availableSeats),
+    fuel: t(a.fuelType === "diesel" ? "warning.diesel" : "warning.petrol"),
+    fuelDefault: a.defaultFuelType ? t("warning.default") : "",
+    consumption: number(a.consumptionL100Km),
+    consumptionDefault: a.defaultConsumption ? t("warning.default") : "",
+    fuelPrice: number(a.fuelPriceMkdL),
   });
   return { field: "pricePerSeatMkd", code: "needs_review", message, translationMk: { source: message, text } };
 }

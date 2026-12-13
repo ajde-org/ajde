@@ -11,12 +11,16 @@ import { requestMagicLink } from "./actions";
 
 beforeEach(() => vi.clearAllMocks());
 function form(email: string, intent = "magic-link") {
-  const data = new FormData(); data.set("email", email); data.set("intent", intent); return data;
+  const data = new FormData();
+  data.set("email", email);
+  data.set("intent", intent);
+  return data;
 }
 
 it.each(["invalid", "other@example.com"])("rejects %s before contacting auth services", async email => {
   expect(await requestMagicLink({ status: "idle" }, form(email))).toMatchObject({ status: "error", messageKey: "auth.approvedEmail" });
-  expect(send).not.toHaveBeenCalled(); expect(generateLink).not.toHaveBeenCalled();
+  expect(send).not.toHaveBeenCalled();
+  expect(generateLink).not.toHaveBeenCalled();
 });
 
 it("returns a stable success code with the interpolation value", async () => {

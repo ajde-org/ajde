@@ -54,10 +54,8 @@ describe("calculateRideEstimate", () => {
     { distanceKm: 100, consumptionL100Km: -1, fuelPriceMkdL: 80, seats: 3 },
     { distanceKm: 100, consumptionL100Km: 7, fuelPriceMkdL: 0, seats: 3 },
     { distanceKm: 100, consumptionL100Km: 7, fuelPriceMkdL: 80, seats: 0 },
-  ])("rejects invalid or zero calculator inputs", (values) => {
-    expect(() =>
-      calculateRideEstimate({ ...values, fuelType: "petrol" }),
-    ).toThrow(RangeError);
+  ])("rejects invalid or zero calculator inputs", values => {
+    expect(() => calculateRideEstimate({ ...values, fuelType: "petrol" })).toThrow(RangeError);
   });
 });
 

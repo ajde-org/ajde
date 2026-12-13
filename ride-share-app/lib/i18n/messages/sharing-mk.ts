@@ -41,5 +41,5 @@ export const sharingMk = {
   "shared.driver": "Возач",
   "shared.driverUnavailable": "Податоците за возачот не се достапни.",
   "shared.car": "Возило:",
-  "shared.expiry": "Пристапот истекува 24 часа по поаѓањето и патникот може да го укине."
+  "shared.expiry": "Пристапот истекува 24 часа по поаѓањето и патникот може да го укине.",
 } as const;

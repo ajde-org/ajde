@@ -1,10 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import {
-  createPublishableRideDraftSchema,
-  importedRideDraftSchema,
-  type RideDraft,
-} from "./ride-draft";
+import { createPublishableRideDraftSchema, importedRideDraftSchema, type RideDraft } from "./ride-draft";
 
 const NOW = new Date("2026-09-20T10:00:00+02:00");
 const CAR_ID = "8cf6b8f1-ef8b-4eef-b3ff-6e131648ed47";
@@ -79,16 +75,8 @@ describe("createPublishableRideDraftSchema", () => {
 
     expect(result.success).toBe(false);
     if (!result.success) {
-      expect(result.error.issues.map((issue) => issue.path.join("."))).toEqual(
-        expect.arrayContaining([
-          "origin.cityId",
-          "departureAt",
-          "seatsTotal",
-          "carId",
-          "genderPreference",
-        ]),
-      );
-      expect(result.error.issues.map((issue) => issue.path.join("."))).not.toContain("pricePerSeatMkd");
+      expect(result.error.issues.map(issue => issue.path.join("."))).toEqual(expect.arrayContaining(["origin.cityId", "departureAt", "seatsTotal", "carId", "genderPreference"]));
+      expect(result.error.issues.map(issue => issue.path.join("."))).not.toContain("pricePerSeatMkd");
     }
   });
 
@@ -98,24 +86,16 @@ describe("createPublishableRideDraftSchema", () => {
   });
 
   it("rejects a route whose origin and destination are the same", () => {
-    const result = publishableSchema.safeParse(
-      validDraft({ destination: { cityId: 1, pickupPointId: null, rawText: null } }),
-    );
+    const result = publishableSchema.safeParse(validDraft({ destination: { cityId: 1, pickupPointId: null, rawText: null } }));
 
     expect(result.success).toBe(false);
     if (!result.success) {
-      expect(result.error.issues).toEqual(
-        expect.arrayContaining([
-          expect.objectContaining({ path: ["destination", "cityId"] }),
-        ]),
-      );
+      expect(result.error.issues).toEqual(expect.arrayContaining([expect.objectContaining({ path: ["destination", "cityId"] })]));
     }
   });
 
   it("rejects a departure that is not in the future", () => {
-    const result = publishableSchema.safeParse(
-      validDraft({ departureAt: "2026-09-20T10:00:00+02:00" }),
-    );
+    const result = publishableSchema.safeParse(validDraft({ departureAt: "2026-09-20T10:00:00+02:00" }));
 
     expect(result.success).toBe(false);
     if (!result.success) {
@@ -123,19 +103,15 @@ describe("createPublishableRideDraftSchema", () => {
     }
   });
 
-  it.each([0, 9, 2.5])("rejects an invalid seat count: %s", (seatsTotal) => {
+  it.each([0, 9, 2.5])("rejects an invalid seat count: %s", seatsTotal => {
     expect(publishableSchema.safeParse(validDraft({ seatsTotal })).success).toBe(false);
   });
 
   it("rejects a negative price", () => {
-    expect(
-      publishableSchema.safeParse(validDraft({ pricePerSeatMkd: -1 })).success,
-    ).toBe(false);
+    expect(publishableSchema.safeParse(validDraft({ pricePerSeatMkd: -1 })).success).toBe(false);
   });
 
   it("accepts a zero price", () => {
-    expect(
-      publishableSchema.safeParse(validDraft({ pricePerSeatMkd: 0 })).success,
-    ).toBe(true);
+    expect(publishableSchema.safeParse(validDraft({ pricePerSeatMkd: 0 })).success).toBe(true);
   });
 });

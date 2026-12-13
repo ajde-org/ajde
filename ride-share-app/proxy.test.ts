@@ -2,20 +2,28 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 vi.mock("server-only", () => ({}));
 const state = vi.hoisted(() => ({ read: vi.fn(), contacts: vi.fn() }));
-vi.mock("@supabase/ssr", () => ({ createServerClient: (_url: string, _key: string, options: { cookies: { setAll: (cookies: unknown[]) => void } }) => ({
-  auth: { getUser: async () => {
-    options.cookies.setAll([{ name: "session", value: "rotated", options: { httpOnly: true } }]);
-    return { data: { user: { id: "user", email: "test@students.finki.ukim.mk" } } };
-  } },
-  rpc: state.contacts,
-  from: () => ({ select: () => ({ eq: () => ({ maybeSingle: state.read }) }) }),
-}) }));
+vi.mock("@supabase/ssr", () => ({
+  createServerClient: (_url: string, _key: string, options: { cookies: { setAll: (cookies: unknown[]) => void } }) => ({
+    auth: {
+      getUser: async () => {
+        options.cookies.setAll([{ name: "session", value: "rotated", options: { httpOnly: true } }]);
+        return { data: { user: { id: "user", email: "test@students.finki.ukim.mk" } } };
+      },
+    },
+    rpc: state.contacts,
+    from: () => ({ select: () => ({ eq: () => ({ maybeSingle: state.read }) }) }),
+  }),
+}));
 import { proxy } from "./proxy";
 beforeEach(() => {
-  vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://example.supabase.co"); vi.stubEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY", "test");
+  vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://example.supabase.co");
+  vi.stubEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY", "test");
   state.contacts.mockResolvedValue({ data: [{ id: "user", phone: "+38970123456" }], error: null });
 });
-afterEach(() => { vi.unstubAllEnvs(); vi.resetAllMocks(); });
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.resetAllMocks();
+});
 it("does not redirect a database read failure to empty onboarding", async () => {
   state.read.mockResolvedValue({ data: null, error: { code: "42501" } });
   const response = await proxy(new NextRequest("http://localhost/rides", { headers: { cookie: "ajde_locale=mk" } }));

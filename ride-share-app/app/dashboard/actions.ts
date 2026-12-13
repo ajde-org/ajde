@@ -15,21 +15,15 @@ export async function decideBooking(bookingId: string, decision: "accepted" | "d
   if (!validation.success) redirect(dashboardUrl("driver", "error", "tripAction.invalidDecision"));
 
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
   if (!user) redirect("/login?next=%2Fdashboard%2Ftrips%3Fview%3Ddriver");
 
-  const { data: booking, error } = await supabase
-    .from("bookings")
-    .select("id, ride_id, seats, status")
-    .eq("id", bookingId)
-    .maybeSingle();
+  const { data: booking, error } = await supabase.from("bookings").select("id, ride_id, seats, status").eq("id", bookingId).maybeSingle();
   if (error || !booking) redirect(dashboardUrl("driver", "error", "tripAction.notFound"));
 
-  const { data: ride } = await supabase
-    .from("rides")
-    .select("id, driver_id, seats_available, status, departure_at")
-    .eq("id", booking.ride_id)
-    .maybeSingle();
+  const { data: ride } = await supabase.from("rides").select("id, driver_id, seats_available, status, departure_at").eq("id", booking.ride_id).maybeSingle();
   if (!ride || ride.driver_id !== user.id) redirect(dashboardUrl("driver", "error", "tripAction.forbidden"));
   if (!["published", "full"].includes(ride.status) || Date.parse(ride.departure_at) <= Date.now()) {
     redirect(dashboardUrl("driver", "error", "tripAction.closed"));
@@ -47,9 +41,7 @@ export async function decideBooking(bookingId: string, decision: "accepted" | "d
     .select("id")
     .maybeSingle();
   if (updateError || !updated) {
-    const message = updateError?.code === "23514"
-      ? "tripAction.race"
-      : "tripAction.failed";
+    const message = updateError?.code === "23514" ? "tripAction.race" : "tripAction.failed";
     redirect(dashboardUrl("driver", "error", message));
   }
 
@@ -65,18 +57,16 @@ export async function cancelBooking(bookingId: string) {
   if (!validation.success) redirect(dashboardUrl("trips", "error", "tripAction.invalid"));
 
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
   if (!user) redirect("/login?next=/dashboard/trips");
 
-  const { data: booking, error } = await supabase
-    .from("bookings")
-    .select("id, ride_id, passenger_id, status, rides(departure_at)")
-    .eq("id", bookingId)
-    .maybeSingle();
+  const { data: booking, error } = await supabase.from("bookings").select("id, ride_id, passenger_id, status, rides(departure_at)").eq("id", bookingId).maybeSingle();
   if (error || !booking || booking.passenger_id !== user.id) {
     redirect(dashboardUrl("trips", "error", "tripAction.cannotCancel"));
   }
-  if (!['requested', 'accepted'].includes(booking.status)) {
+  if (!["requested", "accepted"].includes(booking.status)) {
     redirect(dashboardUrl("trips", "error", "tripAction.alreadyClosed"));
   }
   // After departure the trip has happened: cancelling then would only dodge the driver's rating.
