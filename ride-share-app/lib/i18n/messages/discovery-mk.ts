@@ -1,4 +1,5 @@
 export const discoveryMk = {
+  "discovery.explanationsUnavailable": "ВИ објаснувањата за совпаѓањата не се достапни. Сè уште можете да ги прегледувате деталите за превозот и да ги користите филтрите за пребарување.",
   "discovery.title": "Најди превоз",
   "discovery.welcome":
     "Профилот е подготвен. Добредојде!\nНајди го првото патување подолу.",
@@ -63,7 +64,7 @@ export const discoveryMk = {
     "Дел од пребарувањето не е поддржан. Користи ги достапните рачни филтри.",
   "ride.to": "до",
   "ride.time": "Време во Скопје",
-  "ride.departureTime": "{date}, време во Скопје",
+  "ride.departureTime": "{date}, Скопје",
   "ride.free": "Бесплатно",
   "ride.noCharge": "без надомест",
   "ride.perSeat": "по место",

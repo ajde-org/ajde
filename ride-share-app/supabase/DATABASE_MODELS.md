@@ -23,7 +23,10 @@ The executable source of truth remains `supabase/migrations/`; generated applica
 The API roles are `anon` (logged out) and `authenticated`. The service role bypasses RLS and is used
 only by server-only code: sign-in links (`app/login`), platform impact totals
 (`lib/impact/queries.ts`, aggregates only) and share links (`lib/sharing/queries.ts`, looked up by
-token).
+token), plus AI usage/event inserts and metadata cleanup (`docs/AI_RATE_LIMITING.md`).
+Screenshot draft recovery uses the authenticated `screenshot_draft_status(uuid)` RPC. It derives
+the owner from Auth and returns availability and expiry using database time, without exposing
+operation metadata, admitting work, or changing allowance.
 
 | Table | Read | Write |
 | --- | --- | --- |
@@ -35,7 +38,9 @@ token).
 | `imports` | creator | creator inserts |
 | `trip_shares` | the booking's passenger | the booking's passenger creates and deletes |
 | `messages`, `ratings` | ride room members / rater and ratee | see their sections |
-| `ride_comments`, `reports`, `chat_ai_budgets`, `ride_routing_gate` | nobody | nobody (definer functions only) |
+| `ride_comments`, `reports`, `chat_ai_budgets`, `ride_routing_gate`, `ride_routing_user_usage` | nobody | nobody (definer functions only) |
+| `ai_admission_policies`, `ai_admission_features`, `ai_admission_buckets`, `ai_operations` | nobody | nobody (admission RPC; server-only cleanup) |
+| `ai_provider_usage`, `ai_request_events`, `ai_policy_versions` | server only | usage/events: server inserts; policy history: migration trigger |
 
 - Contact columns (`phone`, `instagram`, `facebook`, `social_url`) are withheld by column grants
   and read only through `profile_contacts(uuid[])`: a profile's own contacts, passengers with a
@@ -120,10 +125,18 @@ The application requires a valid phone (7–15 digits, optional leading +) for p
 `verified_at` records verification. It also has `created_at` and trigger-maintained `updated_at`.
 Names must be 2–100 trimmed characters, university names 2–160, and bios at most 500 characters.
 `social_url` stores an optional HTTPS profile URL (up to 500 characters), validated on save; credentials and non-HTTPS URLs are rejected. Existing social columns are preserved.
-`driver_details` is public JSON for optional travel preferences (`conversation`, `music`, `pets`,
-`smoking`) and up to three driving prompt answers (`prompts`: unique known `id`, 1–180 character
-`answer`). It defaults to `{"prompts": []}` and is checked by the immutable `valid_driver_details(jsonb)`;
-it never holds contact data.
+`driver_details` is a non-null JSON object, defaulting to `{"prompts": []}`. It stores optional
+`conversation` (`chatty`, `warm_up`, `quiet`), `music` (`playlist`, `shared`, `quiet`),
+`pets` (`welcome`, `ask`, `no_pets`), and `smoking` (`no_smoking`, `stops`) descriptors, plus
+up to three unique driving prompts. Each prompt has a catalog `id` (`superpower`, `playlist`,
+`snack`, `detour`, `passenger`, `unpopular_opinion`) and a nonblank answer of at most 180 trimmed
+characters. `valid_driver_details(jsonb)` enforces shape, catalog values, uniqueness and limits
+in a CHECK constraint; the application also validates and trims with Zod. Empty preferences stay
+absent, and removing prompts saves an empty array. These details are public and contain no contact
+fields. They describe personal preferences, not a replacement for each ride's rules.
+Public profiles display the actual `created_at` month as `MM.YYYY`. Their completed-rides total
+combines completed drives with accepted passenger bookings on completed rides, excluding their own
+drives from the passenger count. If either count fails, the total is unavailable rather than partial.
 The Tier 1 demo seed creates 25 clearly synthetic, verified student profiles with deterministic IDs.
 
 ### `cities`
@@ -291,6 +304,24 @@ bookings 1--* trip_shares
 
 ## Database behavior
 
+- `ai_provider_usage` records one unique provider-attempt UUID, originating operation, user and
+  feature, requested/actual model, nullable input/cached-input/output tokens, duration, outcome,
+  price version, nullable estimated USD cost, and database recording time. Unknown/missing usage,
+  unknown models, and unpriced service tiers keep unknown costs null. Output already includes
+  reasoning tokens. A duplicate attempt UUID cannot create a second row. Successful HTTP usage is
+  captured before SDK parsing; later pipeline failure does not erase cost. `ai_request_events`
+  records quota denials, limiter-store failures, completed/failed/timed-out/cancelled operations,
+  and service stops using only identifiers, stable reasons, durations, and timestamps.
+  Both enable RLS with no client privileges and grant only service-role reads/inserts. They retain
+  35 days of metadata, cascade on Auth deletion, and contain no prompts, images, transcripts, or
+  generated content. Accounting failure is logged without raw error content and never reruns AI.
+- `ai_policy_versions` preserves database-owned effective timestamps and full validated policy
+  snapshots. Initial values are copied at migration time; `record_ai_policy_version()` records
+  reviewed updates and stamps their effective time. No API role can read/write policy history.
+  It is server-readable configuration history, retained independently of user measurements.
+
+- `ai_admission_features.weight` and the explicit row of `ai_admission_policies` define the continuously refilling allowance. Text imports (`parse`) and screenshot reads including one draft (`screenshot`) each cost **3 points** after `20261130232642_lower_import_allowance_weights.sql`; that data-only migration preserves existing balances, the normal 32-point capacity, and the 6,300-second refill. `admit_ai_operation(text,uuid,uuid)` derives the caller from Auth and serializes duplicate detection, refill, debit and operation insertion per user. `ai_admission_buckets` stores fractional points. `ai_operations` retains the deadline and optional request UUID, unique per user. A screenshot operation reserves one draft upfront. Passing its request UUID to a parse atomically consumes its draft_included flag for the same user and skips a second debit only before admitted_at + one hour. At or after that boundary, admission returns screenshot_expired without consuming the flag, debiting allowance, or inserting an operation. Already admitted drafts may finish after the hour; their normal operation deadline still applies. Existing unused screenshot attempts older than one hour expire immediately when this migration is applied. screenshot_draft_status(uuid) derives ownership from Auth and reports availability/expiry from the same database clock; it has a fixed empty search path and authenticated-only execution. Admission returns the next eligible time if the balance cannot cover another action of the same weight, or the projected full-refill time when that action is still available and the balance is low. The service-only cleanup removes old admissions, usage, events and inactive buckets after 35 days. See [AI rate limiting](../../docs/AI_RATE_LIMITING.md).
+
 - `chat_ai_budgets` stores an Auth user UUID and at most five recent admission timestamps, with
   cascading account deletion, RLS and no public/anonymous/authenticated table privileges.
   `try_chat_ai_request()` derives the identity from `auth.uid()` and takes a row lock before
@@ -307,10 +338,19 @@ bookings 1--* trip_shares
   Different submission IDs remain distinct rides. Both anonymous and PUBLIC execution are revoked.
 - `route_estimates` caches ordered city-pair OSRM driving distance and duration snapshots with coordinate and freshness fields. RLS is enabled and all access is revoked from public, anonymous, and authenticated roles; only the server service role may read/write estimates. `guard_ride_timing()` overwrites client-supplied baseline values from a fresh coordinate-matched cache entry on ride insert or route change, and preserves the baseline on other updates. A driver may extend `duration_minutes` up to 1440 minutes; database constraints reject shorter values and fabricated baselines.
 - `ride_routing_gate` is a private singleton table with a timestamp and no client table grants.
-  `try_ride_routing_request()` grants at most one authenticated routing permit per 1.2 seconds,
-  using a row lock across app instances. It has a fixed empty search path and no anonymous grant.
-  This gate supports the low-volume public OSRM demo; denied permits are retried by the UI,
-  while unavailable routing leaves optional kilometres manually editable.
+  `ride_routing_user_usage` is private too: one row per user (`user_id` references `auth.users`,
+  deleted with the user) holding the start of the current 5-minute window and the permits taken in it.
+  `try_ride_routing_request(p_user_id uuid)` returns `{"status": "granted" | "busy" | "user_limit"}`.
+  It first checks the user's window (at most 10 granted permits per 5 minutes; over that it returns
+  `user_limit` with `retry_after_ms`, without touching the global slot), then grants at most one
+  routing permit per 1.2 seconds app-wide (`busy` otherwise). Only granted permits count towards the
+  user's window. Row locks (user row, then gate row) serialize it across app instances. It has a fixed
+  empty search path and is server-only: execute is revoked from public, anonymous and authenticated
+  roles and granted to `service_role`, so users can't drain the shared permit through the API. Server
+  code takes the permit with the admin client for the user in the caller's session
+  (`lib/rides/road-distance.ts`). Route-estimate cache hits never take a permit.
+  This gate supports the low-volume public OSRM demo; `busy` permits are retried by the UI,
+  `user_limit` stops the retries, and unavailable routing leaves optional kilometres manually editable.
 
 - `set_updated_at()` refreshes `updated_at` on updates to `profiles`, `cars`, `rides`, `bookings`,
   and `ride_comments`.
@@ -355,3 +395,7 @@ Types were regenerated from the migrated hosted PostgreSQL catalog using Supabas
 `@supabase/postgrest-typegen` through a rollback-only transaction. The ratings follow-up migration
 restricts writable columns and private-note input without changing the room contract.
 
+
+AJDE-38 types were regenerated from all repository migrations in disposable local PostgreSQL 16
+using `@supabase/postgrest-typegen` 0.6.0. Driver-detail constraints are covered by
+`tests/driver_profile_details.sql`, included in the schema smoke suite.

@@ -38,21 +38,21 @@ export const onboardingMk = {
   "onboarding.phonePlaceholder": "на пр. +389 70 123 456",
   "onboarding.phoneHelp":
     "Видлив за возачот кога ќе побараш место и за членовите на собата за разговор за патувањето.",
-  "onboarding.social": "Профил на друштвена мрежа (незадолжително)",
+  "onboarding.social": "Профил на социјална мрежа",
   "onboarding.socialHelp":
     "Facebook, Instagram, X или друга HTTPS врска до профил. Видлива за членовите на собата за разговор за патувањето.",
-  "onboarding.bio": "Биографија (незадолжително)",
+  "onboarding.bio": "Биографија",
   "onboarding.bioPlaceholder": "Што студираш? Каде обично патуваш?",
   "onboarding.bioHelp":
     "Кратко претставување за твоите сопатници. Најмногу 500 знаци.",
-  "onboarding.gender": "Пол (незадолжително)",
+  "onboarding.gender": "Пол",
   "onboarding.chooseGender": "Избери опција",
   "onboarding.female": "Женски",
   "onboarding.male": "Машки",
   "onboarding.genderHelp":
     "Се прикажува на профилот и се користи при избор на превоз со лица од ист пол. Можеш да го оставиш празно.",
   "onboarding.saving": "Се создава профилот…",
-  "onboarding.submit": "Дополни го профилот и најди превоз",
+  "onboarding.submit": "Дополни го профилот и продолжи",
   "contact.invalidPhone":
     "Внеси важечки телефонски број со повикувачки број на државата.",
   "contact.phoneDigits": "Телефонскиот број треба да има од 7 до 15 цифри.",

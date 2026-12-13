@@ -1,4 +1,5 @@
 export const discoveryEn = {
+  "discovery.explanationsUnavailable": "AI match explanations are unavailable. You can still browse ride details and use the search filters.",
   "discovery.title": "Find a ride",
   "discovery.welcome":
     "Your profile is ready. Welcome aboard!\nFind your first ride below.",

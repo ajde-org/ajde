@@ -5,6 +5,7 @@ import {
   parseSearchQuery,
   type SearchLocationCandidate,
 } from "../lib/ai/parse-search-query";
+import { createOpenAILocationFallback } from "../lib/ai/openai-location-fallback";
 
 loadEnvConfig(process.cwd());
 
@@ -46,6 +47,7 @@ async function main() {
       candidates,
       now: new Date("2026-09-21T10:00:00Z"),
       timeZone: "Europe/Skopje",
+      locationFallback: createOpenAILocationFallback(),
     });
     const checks = {
       origin: result.originId === fixture.expected.originId,

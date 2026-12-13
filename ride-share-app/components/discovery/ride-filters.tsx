@@ -5,10 +5,9 @@ import { useI18n } from "@/lib/i18n/provider";
 import { localizedName } from "@/lib/i18n/locations";
 import type { RideFilters } from "@/lib/rides/ride-filters";
 
-export function RideFilters({ cities, filters, filtersOpen, currentParams, naturalQuery, searched, interpretationParam, genderUnavailable }: {
+export function RideFilters({ cities, filters, currentParams, naturalQuery, searched, interpretationParam, genderUnavailable }: {
   cities: { id: number; name_en: string; name_mk: string }[];
   filters: RideFilters;
-  filtersOpen: boolean;
   currentParams: string;
   naturalQuery: string;
   searched: boolean;
@@ -16,10 +15,17 @@ export function RideFilters({ cities, filters, filtersOpen, currentParams, natur
   genderUnavailable: boolean;
 }) {
   const { locale, t } = useI18n();
+  const params = new URLSearchParams(currentParams);
+  const hasFilters = Boolean(filters.origin || filters.destination || filters.date || filters.dateTo || filters.timeAfter || filters.timeBefore || filters.sameGenderOnly);
+  // AI searches show their interpretation above; only review requests open the form by default.
+  const filtersOpen = params.get("manual") === "1" || params.get("review") === "1" || (!searched && hasFilters);
+
+  // The details element is keyed on currentParams so a new search remounts it and
+  // re-applies open, even after the user collapsed it manually.
   return <>
-    <details className="filter-options mt-6 px-6 py-4" open={filtersOpen}>
+    <details key={currentParams} className="filter-options mt-6 px-6 py-4" open={filtersOpen}>
       <summary>{t("discovery.filters")}</summary>
-      <form key={currentParams} aria-label={t("discovery.filterLabel")} className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+      <form aria-label={t("discovery.filterLabel")} className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
         {naturalQuery ? <input type="hidden" name="q" value={naturalQuery} /> : null}
         {searched ? <input type="hidden" name="search" value="1" /> : null}
         {interpretationParam ? <input type="hidden" name="interpretation" value={interpretationParam} /> : null}

@@ -1,0 +1,447 @@
+{
+  "cities": [
+    {
+      "id": 1,
+      "nameMk": "Скопје",
+      "nameEn": "Skopje",
+      "aliases": [
+        "скопје",
+        "skopje",
+        "skoplje",
+        "shkup"
+      ]
+    },
+    {
+      "id": 2,
+      "nameMk": "Куманово",
+      "nameEn": "Kumanovo",
+      "aliases": [
+        "куманово",
+        "kumanovo"
+      ]
+    },
+    {
+      "id": 3,
+      "nameMk": "Битола",
+      "nameEn": "Bitola",
+      "aliases": [
+        "битола",
+        "bitola",
+        "monastir"
+      ]
+    },
+    {
+      "id": 4,
+      "nameMk": "Прилеп",
+      "nameEn": "Prilep",
+      "aliases": [
+        "прилеп",
+        "prilep"
+      ]
+    },
+    {
+      "id": 5,
+      "nameMk": "Тетово",
+      "nameEn": "Tetovo",
+      "aliases": [
+        "тетово",
+        "tetovo",
+        "tetovë",
+        "tetova"
+      ]
+    },
+    {
+      "id": 6,
+      "nameMk": "Штип",
+      "nameEn": "Shtip",
+      "aliases": [
+        "штип",
+        "shtip",
+        "stip",
+        "štip"
+      ]
+    },
+    {
+      "id": 7,
+      "nameMk": "Велес",
+      "nameEn": "Veles",
+      "aliases": [
+        "велес",
+        "veles"
+      ]
+    },
+    {
+      "id": 8,
+      "nameMk": "Охрид",
+      "nameEn": "Ohrid",
+      "aliases": [
+        "охрид",
+        "ohrid",
+        "ohër",
+        "oher"
+      ]
+    },
+    {
+      "id": 9,
+      "nameMk": "Струмица",
+      "nameEn": "Strumica",
+      "aliases": [
+        "струмица",
+        "strumica"
+      ]
+    },
+    {
+      "id": 10,
+      "nameMk": "Гостивар",
+      "nameEn": "Gostivar",
+      "aliases": [
+        "гостивар",
+        "gostivar"
+      ]
+    },
+    {
+      "id": 11,
+      "nameMk": "Берово",
+      "nameEn": "Berovo",
+      "aliases": [
+        "берово",
+        "berovo"
+      ]
+    },
+    {
+      "id": 12,
+      "nameMk": "Богданци",
+      "nameEn": "Bogdanci",
+      "aliases": [
+        "богданци",
+        "bogdanci"
+      ]
+    },
+    {
+      "id": 13,
+      "nameMk": "Дебар",
+      "nameEn": "Debar",
+      "aliases": [
+        "дебар",
+        "debar",
+        "dibër",
+        "diber"
+      ]
+    },
+    {
+      "id": 14,
+      "nameMk": "Делчево",
+      "nameEn": "Delcevo",
+      "aliases": [
+        "делчево",
+        "delcevo",
+        "delčevo",
+        "delchevo"
+      ]
+    },
+    {
+      "id": 15,
+      "nameMk": "Демир Хисар",
+      "nameEn": "Demir Hisar",
+      "aliases": [
+        "демир хисар",
+        "demir hisar",
+        "demirhisar"
+      ]
+    },
+    {
+      "id": 16,
+      "nameMk": "Демир Капија",
+      "nameEn": "Demir Kapija",
+      "aliases": [
+        "демир капија",
+        "demir kapija",
+        "demirkapija"
+      ]
+    },
+    {
+      "id": 17,
+      "nameMk": "Гевгелија",
+      "nameEn": "Gevgelija",
+      "aliases": [
+        "гевгелија",
+        "gevgelija",
+        "gevgelia"
+      ]
+    },
+    {
+      "id": 18,
+      "nameMk": "Кавадарци",
+      "nameEn": "Kavadarci",
+      "aliases": [
+        "кавадарци",
+        "kavadarci"
+      ]
+    },
+    {
+      "id": 19,
+      "nameMk": "Кичево",
+      "nameEn": "Kicevo",
+      "aliases": [
+        "кичево",
+        "kicevo",
+        "kičevo",
+        "kichevo",
+        "kërçovë",
+        "kercove"
+      ]
+    },
+    {
+      "id": 20,
+      "nameMk": "Кочани",
+      "nameEn": "Kocani",
+      "aliases": [
+        "кочани",
+        "kocani",
+        "kočani",
+        "kochani"
+      ]
+    },
+    {
+      "id": 21,
+      "nameMk": "Кратово",
+      "nameEn": "Kratovo",
+      "aliases": [
+        "кратово",
+        "kratovo"
+      ]
+    },
+    {
+      "id": 22,
+      "nameMk": "Крива Паланка",
+      "nameEn": "Kriva Palanka",
+      "aliases": [
+        "крива паланка",
+        "kriva palanka",
+        "krivapalanka",
+        "паланка",
+        "palanka"
+      ]
+    },
+    {
+      "id": 23,
+      "nameMk": "Крушево",
+      "nameEn": "Krusevo",
+      "aliases": [
+        "крушево",
+        "krusevo",
+        "kruševo",
+        "krushevo"
+      ]
+    },
+    {
+      "id": 24,
+      "nameMk": "Македонска Каменица",
+      "nameEn": "Makedonska Kamenica",
+      "aliases": [
+        "македонска каменица",
+        "makedonska kamenica",
+        "каменица",
+        "kamenica"
+      ]
+    },
+    {
+      "id": 25,
+      "nameMk": "Македонски Брод",
+      "nameEn": "Makedonski Brod",
+      "aliases": [
+        "македонски брод",
+        "makedonski brod",
+        "брод",
+        "brod"
+      ]
+    },
+    {
+      "id": 26,
+      "nameMk": "Неготино",
+      "nameEn": "Negotino",
+      "aliases": [
+        "неготино",
+        "negotino"
+      ]
+    },
+    {
+      "id": 27,
+      "nameMk": "Пехчево",
+      "nameEn": "Pehcevo",
+      "aliases": [
+        "пехчево",
+        "pehcevo",
+        "pehčevo",
+        "pehchevo"
+      ]
+    },
+    {
+      "id": 28,
+      "nameMk": "Пробиштип",
+      "nameEn": "Probistip",
+      "aliases": [
+        "пробиштип",
+        "probistip",
+        "probištip",
+        "probishtip"
+      ]
+    },
+    {
+      "id": 29,
+      "nameMk": "Радовиш",
+      "nameEn": "Radovis",
+      "aliases": [
+        "радовиш",
+        "radovis",
+        "radoviš",
+        "radovish"
+      ]
+    },
+    {
+      "id": 30,
+      "nameMk": "Ресен",
+      "nameEn": "Resen",
+      "aliases": [
+        "ресен",
+        "resen"
+      ]
+    },
+    {
+      "id": 31,
+      "nameMk": "Струга",
+      "nameEn": "Struga",
+      "aliases": [
+        "струга",
+        "struga",
+        "strugë",
+        "struge"
+      ]
+    },
+    {
+      "id": 32,
+      "nameMk": "Свети Николе",
+      "nameEn": "Sveti Nikole",
+      "aliases": [
+        "свети николе",
+        "sveti nikole",
+        "св. николе",
+        "sv. nikole",
+        "свети никола"
+      ]
+    },
+    {
+      "id": 33,
+      "nameMk": "Валандово",
+      "nameEn": "Valandovo",
+      "aliases": [
+        "валандово",
+        "valandovo"
+      ]
+    },
+    {
+      "id": 34,
+      "nameMk": "Виница",
+      "nameEn": "Vinica",
+      "aliases": [
+        "виница",
+        "vinica"
+      ]
+    }
+  ],
+  "pickupPoints": [
+    {
+      "id": 1,
+      "cityId": 1,
+      "nameMk": "Мавровка",
+      "nameEn": "Mavrovka",
+      "aliases": [
+        "мавровка",
+        "mavrovka",
+        "mavrovka mall",
+        "тц мавровка",
+        "кај мавровка"
+      ]
+    },
+    {
+      "id": 2,
+      "cityId": 1,
+      "nameMk": "Скопје Сити Мол",
+      "nameEn": "Skopje City Mall",
+      "aliases": [
+        "сити мол",
+        "city mall",
+        "skopje city mall",
+        "скопје сити мол",
+        "кај сити мол"
+      ]
+    },
+    {
+      "id": 3,
+      "cityId": 1,
+      "nameMk": "Порта Влае",
+      "nameEn": "Porta Vlae",
+      "aliases": [
+        "порта влае",
+        "porta vlae",
+        "влае",
+        "vlae"
+      ]
+    },
+    {
+      "id": 4,
+      "cityId": 1,
+      "nameMk": "Автокоманда",
+      "nameEn": "Avtokomanda",
+      "aliases": [
+        "автокоманда",
+        "avtokomanda",
+        "на автокоманда"
+      ]
+    },
+    {
+      "id": 5,
+      "cityId": 1,
+      "nameMk": "Рамстор Мол",
+      "nameEn": "Ramstore Mall",
+      "aliases": [
+        "рамстор",
+        "ramstore",
+        "ramstore mall",
+        "од рамстор",
+        "кај рамстор"
+      ]
+    },
+    {
+      "id": 6,
+      "cityId": 1,
+      "nameMk": "Транспортен центар",
+      "nameEn": "Transport Centre",
+      "aliases": [
+        "автобуска",
+        "железничка",
+        "glavna stanica",
+        "avtobuska",
+        "main station",
+        "главна станица",
+        "bus station",
+        "railway station",
+        "транспортен центар",
+        "zeleznicka",
+        "transporten centar"
+      ]
+    },
+    {
+      "id": 7,
+      "cityId": 1,
+      "nameMk": "Ист Гејт Мол",
+      "nameEn": "East Gate Mall",
+      "aliases": [
+        "ист гејт",
+        "east gate",
+        "east gate mall",
+        "ист гејт мол"
+      ]
+    }
+  ]
+}
